@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norme kdev — 05 · Sécurité</title>
+<meta name="description" content="Sécurité kdev : authentification, sessions, CSRF, 2FA, autorisations et IDOR, quotas, entrées, fichiers, en-têtes, exposition des données, paiement, exports, chaîne d'approvisionnement, audits.">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+<nav class="sommaire" aria-label="Chapitres du guide">
+  <p>Norme kdev</p>
+  <ol>
+    <li><a href="index.html">00 · Mode d'emploi</a></li>
+    <li><a href="01-conduite.html">01 · Conduite de Claude</a></li>
+    <li><a href="02-cadrage.html">02 · Cadrage</a></li>
+    <li><a href="03-initialisation.html">03 · Initialisation du dépôt</a></li>
+    <li><a href="04-backend.html">04 · Backend et données</a></li>
+    <li><a href="05-securite.html" aria-current="page">05 · Sécurité</a></li>
+    <li><a href="06-frontend.html">06 · Frontend</a></li>
+    <li><a href="07-style.html">07 · Style et direction artistique</a></li>
+    <li><a href="08-juridique.html">08 · Juridique et RGPD</a></li>
+    <li><a href="09-qualite.html">09 · Qualité et tests</a></li>
+    <li><a href="10-deploiement.html">10 · Déploiement et exploitation</a></li>
+    <li><a href="11-mise-en-ligne.html">11 · Mise en ligne</a></li>
+    <li><a href="12-modeles.html">12 · Modèles de fichiers</a></li>
+    <li><a href="13-retours.html">13 · Retours d'expérience</a></li>
+  </ol>
+</nav>
+<main id="contenu">
+
+<header class="entete">
+  <p class="surtitre">Norme kdev · chapitre 05 · toutes phases</p>
+  <h1>Sécurité</h1>
+  <p class="chapeau">La sécurité est le socle, pas une couche finale. Chaque règle ci-dessous a été appliquée et testée sur le projet de référence, et la plupart couvrent une attaque précise (OWASP Top 10 : injection, XSS, CSRF, IDOR, SSRF, énumération). Les règles SEC-123 à SEC-126 et SEC-150 à SEC-175 viennent des constats des trois audits de sécurité du projet de référence (17 et 25 octobre, 16 novembre 2026).</p>
+</header>
+
+<section id="principes">
+<h2>Principes</h2>
+<ul class="regles">
+  <li class="regle" id="SEC-01" data-niveau="doit"><b>SEC-01</b><span class="niv doit">Doit</span><strong>Le serveur décide, le front affiche.</strong> Prix, droits, stock, unicité, validité, calculs : tout est fait ou refait côté serveur. Un prix calculé dans le navigateur est un prix modifiable.</li>
+  <li class="regle" id="SEC-02" data-niveau="doit"><b>SEC-02</b><span class="niv doit">Doit</span><strong>Zéro confiance</strong> : toute donnée entrante est suspecte, y compris celles du back-office, des webhooks, des imports CSV et des réponses de tiers.</li>
+  <li class="regle" id="SEC-03" data-niveau="doit"><b>SEC-03</b><span class="niv doit">Doit</span><strong>Défense en profondeur</strong> : garde de route, puis handler, puis hook du modèle, puis contrainte en base. Aucune couche ne suppose que la précédente a tenu.</li>
+  <li class="regle" id="SEC-04" data-niveau="doit"><b>SEC-04</b><span class="niv doit">Doit</span><strong>Chaque surface est décrite dans la section Sécurité du README</strong> : ce qui est protégé, contre quoi, et comment. Une surface non décrite est une surface non pensée.</li>
+</ul>
+</section>
+
+<section id="authentification">
+<h2>Authentification</h2>
+<ul class="regles">
+  <li class="regle" id="SEC-05" data-niveau="doit"><b>SEC-05</b><span class="niv doit">Doit</span><strong>Mots de passe hachés en Argon2id</strong> (64 Mio, 3 passes, parallélisme 2, sel aléatoire par mot de passe), au-dessus des recommandations OWASP. Comparaison à temps constant.</li>
+  <li class="regle" id="SEC-06" data-niveau="doit"><b>SEC-06</b><span class="niv doit">Doit</span><strong>Longueur minimale 12, maximale 256.</strong> Le plafond évite un déni de service par hachage d'une entrée démesurée.</li>
+  <li class="regle" id="SEC-07" data-niveau="doit"><b>SEC-07</b><span class="niv doit">Doit</span><strong>Pas d'énumération de comptes.</strong> Une connexion sur un compte inconnu paie le même coût Argon2id. Une inscription sur une adresse existante répond <strong>exactement</strong> comme une réussite (202 et jeton factice de même forme, sans e-mail). « Mot de passe oublié » et « renvoyer le code » répondent toujours 202. Les e-mails partent sans être attendus, pour que le temps de réponse ne trahisse rien.</li>
+  <li class="regle" id="SEC-08" data-niveau="doit"><b>SEC-08</b><span class="niv doit">Doit</span><strong>Aucune session avant confirmation de l'adresse.</strong> Un code à six chiffres valable 10 minutes, associé à un jeton opaque (jamais l'identifiant du compte). Le jeton est stocké en SHA-256 ; le code, en HMAC-SHA256 dont la clé est le jeton. Cinq essais par code, comptés en base. Renvoi après une minute, cinq au plus. Tirage par <code>crypto/rand</code> sans biais de modulo.</li>
+  <li class="regle" id="SEC-09" data-niveau="doit"><b>SEC-09</b><span class="niv doit">Doit</span><strong>Ralentissement progressif</strong> après 5 échecs : délai doublé à chaque palier, plafonné (environ 30 minutes), sans que ce mécanisme permette de bloquer un compte à distance (<a href="#SEC-150">SEC-150</a>).</li>
+  <li class="regle" id="SEC-150" data-niveau="doit"><b>SEC-150</b><span class="niv doit">Doit</span><strong>Un verrouillage ne doit pas servir d'arme.</strong> Un compte verrouillé répond exactement comme un mauvais mot de passe (401 <code>invalid_credentials</code>), jamais par un code propre qui révélerait l'existence du compte. Le ralentissement porte sur le couple (IP, compte) plutôt que sur le compte seul. Un lien envoyé par e-mail permet de se connecter malgré le verrou. Le compteur d'échecs s'incrémente en SQL (<code>failed_login_count + 1</code>), pour que des échecs parallèles soient tous comptés.
+    <span class="pq">Audit du 17/10 : cinq essais faux suffisaient à bloquer n'importe quel compte, dont celui du super-administrateur, et à le garder bloqué indéfiniment depuis une seule IP. Le 429 <code>account_locked</code> trahissait au passage quelles adresses étaient inscrites.</span></li>
+  <li class="regle" id="SEC-10" data-niveau="doit"><b>SEC-10</b><span class="niv doit">Doit</span><strong>Purge des comptes jamais confirmés</strong> au-delà de 48 h, s'ils n'ont aucune activité. Sinon on remplit la base d'adresses de tiers.</li>
+  <li class="regle" id="SEC-11" data-niveau="doit"><b>SEC-11</b><span class="niv doit">Doit</span><strong>Réinitialisation hors ligne possible</strong> (<code>cmd/reset-password</code>). Le mot de passe est saisi au clavier, jamais en argument. Même politique et même hachage qu'à l'inscription. Le verrou est levé, toutes les sessions sont fermées, l'action est journalisée.</li>
+</ul>
+
+<h3>Double authentification</h3>
+<ul class="regles">
+  <li class="regle" id="SEC-12" data-niveau="doit"><b>SEC-12</b><span class="niv doit">Doit</span><strong>Application TOTP obligatoire pour le personnel.</strong> Sans elle, le back-office répond 403 <code>2fa_requise</code>.</li>
+  <li class="regle" id="SEC-13" data-niveau="devrait"><b>SEC-13</b><span class="niv devrait">Devrait</span><strong>Second facteur pour les clients depuis un navigateur inconnu</strong> : code par e-mail par défaut, application au choix.</li>
+  <li class="regle" id="SEC-14" data-niveau="doit"><b>SEC-14</b><span class="niv doit">Doit</span><strong>Mécanique</strong> : défi haché, valable 10 min, 5 essais ; code TOTP à usage unique (anti-rejeu) ; 10 codes de secours hachés (HMAC), à usage unique ; secret TOTP chiffré en AES-256-GCM (clé de 32 octets en variable d'environnement).</li>
+  <li class="regle" id="SEC-15" data-niveau="devrait"><b>SEC-15</b><span class="niv devrait">Devrait</span><strong>Navigateur de confiance 30 jours</strong> sur demande (cookie <code>HttpOnly</code>, <code>SameSite=Strict</code>, haché en base), oublié au changement de mot de passe ou d'adresse. Seule la super-administration peut remettre la 2FA à zéro, et l'action est journalisée.</li>
+  <li class="regle" id="SEC-151" data-niveau="doit"><b>SEC-151</b><span class="niv doit">Doit</span><strong>Tout geste qui relève la sécurité d'un compte ferme le reste</strong> : activer la 2FA, changer de mot de passe ou d'adresse. Dans la même transaction, les autres sessions sont révoquées (la session courante est gardée) et les appareils de confiance oubliés.
+    <span class="pq">On active souvent la 2FA après un doute sur son compte. Une session volée qui survit à l'activation annule le geste (audit du 16/11).</span></li>
+  <li class="regle" id="SEC-152" data-niveau="devrait"><b>SEC-152</b><span class="niv devrait">Devrait</span><strong>Le personnel a des sessions plus courtes que les clients</strong> : rafraîchissement de 12 h environ ; appareil de confiance de 7 jours au plus, ou code TOTP à chaque connexion ; e-mail d'alerte à chaque connexion depuis un nouvel appareil.</li>
+</ul>
+</section>
+
+<section id="sessions">
+<h2>Sessions</h2>
+<ul class="regles">
+  <li class="regle" id="SEC-16" data-niveau="doit"><b>SEC-16</b><span class="niv doit">Doit</span><strong>Jeton d'accès JWT court (15 min)</strong>, HS256. Algorithme, émetteur et audience vérifiés explicitement ; un test couvre l'attaque <code>alg:none</code>. Le jeton est gardé <strong>en mémoire</strong> côté navigateur, jamais dans <code>localStorage</code>.</li>
+  <li class="regle" id="SEC-17" data-niveau="doit"><b>SEC-17</b><span class="niv doit">Doit</span><strong>Jeton de rafraîchissement opaque, révocable, à rotation</strong>, stocké haché (SHA-256), dans un cookie <code>HttpOnly</code> + <code>Secure</code> + <code>SameSite=Lax</code>, au chemin restreint (<code>/api/v1/auth</code>). Le cookie est host-only par défaut.</li>
+  <li class="regle" id="SEC-18" data-niveau="doit"><b>SEC-18</b><span class="niv doit">Doit</span><strong>Détection de rejeu</strong> : un jeton déjà tourné qui revient coupe toutes les sessions du compte. Exception : dans les 30 s qui suivent sa rotation, si son successeur est valide, c'est un autre onglet. On rend alors un jeton d'accès, sans nouveau cookie ni révocation.</li>
+  <li class="regle" id="SEC-19" data-niveau="doit"><b>SEC-19</b><span class="niv doit">Doit</span><strong>Rafraîchissements sérialisés entre onglets</strong> (Web Locks, <code>navigator.locks</code>) : un seul onglet tourne le jeton à la fois.</li>
+  <li class="regle" id="SEC-20" data-niveau="doit"><b>SEC-20</b><span class="niv doit">Doit</span><strong>Changer de mot de passe révoque toutes les sessions</strong>, dans la même transaction.</li>
+  <li class="regle" id="SEC-21" data-niveau="doit"><b>SEC-21</b><span class="niv doit">Doit</span><strong>Deux secrets de signature distincts</strong> (accès, rafraîchissement), d'au moins 32 octets, vérifiés au démarrage.</li>
+  <li class="regle" id="SEC-22" data-niveau="doit"><b>SEC-22</b><span class="niv doit">Doit</span><strong>Le rôle et l'état du compte sont relus en base à chaque requête</strong>, jamais lus dans le jeton. Un compte désactivé ou rétrogradé perd l'accès immédiatement.</li>
+  <li class="regle" id="SEC-153" data-niveau="doit"><b>SEC-153</b><span class="niv doit">Doit</span><strong>Un jeton à usage unique se consomme par une écriture conditionnelle</strong> : <code>UPDATE … SET used_at = now() WHERE id = ? AND used_at IS NULL</code>, puis on vérifie le nombre de lignes touchées. Il en va de même pour un lien de réinitialisation, un compteur d'essais de code, un jeton de rafraîchissement ou un règlement à encaisser.
+    <span class="pq">Lire puis écrire laisse passer deux requêtes parallèles : un lien de réinitialisation qui sert deux fois, un plafond d'essais dépassé, deux sessions nées du même jeton sans détection de rejeu (audit du 17/10).</span></li>
+</ul>
+</section>
+
+<section id="csrf">
+<h2>CSRF</h2>
+<ul class="regles">
+  <li class="regle" id="SEC-23" data-niveau="doit"><b>SEC-23</b><span class="niv doit">Doit</span><strong>Jeton CSRF à double soumission signée</strong> sur les routes qui consomment le cookie de session (rafraîchissement, déconnexion). Le jeton est un HMAC de l'empreinte de la session, posé dans un cookie lisible <code>SameSite=Strict</code> et exigé dans l'en-tête <code>X-CSRF-Token</code>. Comparaison à temps constant. Lié à la session, il ne se forge pas depuis un sous-domaine.</li>
+  <li class="regle" id="SEC-24" data-niveau="doit"><b>SEC-24</b><span class="niv doit">Doit</span><strong>Les routes métier s'authentifient par l'en-tête <code>Authorization</code></strong>, qu'un site tiers ne peut pas faire envoyer.</li>
+  <li class="regle" id="SEC-25" data-niveau="doit"><b>SEC-25</b><span class="niv doit">Doit</span><strong>Un échec CSRF n'efface pas le cookie de session.</strong> Sinon, il efface la session neuve d'un autre onglet.</li>
+</ul>
+</section>
+
+<section id="autorisations">
+<h2>Autorisations, rôles et IDOR</h2>
+<ul class="regles">
+  <li class="regle" id="SEC-30" data-niveau="doit"><b>SEC-30</b><span class="niv doit">Doit</span><strong>Filtrer chaque ressource par l'identifiant authentifié</strong> (<code>WHERE id = ? AND user_id = ?</code>), jamais par un identifiant reçu du client. C'est la règle qui ferme les IDOR.</li>
+  <li class="regle" id="SEC-31" data-niveau="doit"><b>SEC-31</b><span class="niv doit">Doit</span><strong>La ressource d'un autre répond 404, pas 403.</strong> Un 403 confirmerait qu'elle existe. Une ressource non publiée répond 404 au public.</li>
+  <li class="regle" id="SEC-32" data-niveau="doit"><b>SEC-32</b><span class="niv doit">Doit</span><strong>Autorisations vérifiées côté serveur sur chaque endpoint</strong>, jamais dans le front. Une route non protégée par défaut est un bug.</li>
+  <li class="regle" id="SEC-33" data-niveau="doit"><b>SEC-33</b><span class="niv doit">Doit</span><strong>Rôles comparés par niveau</strong> (<code>customer &lt; admin &lt; superadmin</code>), pas énumérés cas par cas.</li>
+  <li class="regle" id="SEC-34" data-niveau="doit"><b>SEC-34</b><span class="niv doit">Doit</span><strong>Un administrateur ne modifie pas un autre administrateur</strong>, personne ne modifie son propre compte depuis le back-office, et le dernier super-administrateur ne peut être ni rétrogradé ni suspendu.</li>
+  <li class="regle" id="SEC-35" data-niveau="doit"><b>SEC-35</b><span class="niv doit">Doit</span><strong>Le premier super-administrateur est désigné hors ligne</strong>, sur un compte déjà inscrit. Aucun mot de passe en configuration.</li>
+  <li class="regle" id="SEC-36" data-niveau="devrait"><b>SEC-36</b><span class="niv devrait">Devrait</span><strong>Le back-office ne vit pas sous <code>/admin</code></strong> : segment configurable, refusé à sa valeur par défaut en production, jamais écrit dans le bundle du front (le serveur le donne au personnel authentifié). Ce n'est pas ce qui protège, mais ça sort le back-office des listes que balaient les scanners.</li>
+  <li class="regle" id="SEC-37" data-niveau="doit"><b>SEC-37</b><span class="niv doit">Doit</span><strong>Les routes d'administration répondent 404</strong> à un compte qui n'est pas du personnel.</li>
+  <li class="regle" id="SEC-38" data-niveau="doit"><b>SEC-38</b><span class="niv doit">Doit</span><strong>Un paramètre qui élargit l'accès ne vaut rien seul.</strong> Exemple : <code>version_de=&lt;id&gt;</code> n'a d'effet que si l'appelant a accès à la ressource citée ; sinon il est ignoré.</li>
+  <li class="regle" id="SEC-154" data-niveau="doit"><b>SEC-154</b><span class="niv doit">Doit</span><strong>Pas d'affectation en masse.</strong> Une requête n'est jamais liée directement à un modèle de la base. Chaque route a sa structure de requête typée et bornée (<code>binding</code> : longueurs, <code>oneof</code>, <code>uuid</code>), et le handler recopie champ par champ ce qu'il accepte.
+    <span class="pq">Sinon, un champ <code>role</code>, <code>user_id</code> ou <code>price_cents</code> ajouté au JSON est écrit en base.</span></li>
+  <li class="regle" id="SEC-155" data-niveau="doit"><b>SEC-155</b><span class="niv doit">Doit</span><strong>Une requête GET n'a aucun effet de bord.</strong> Émettre, numéroter, consommer, réserver : toujours en POST, par l'acteur autorisé, après vérification de l'état.
+    <span class="pq">Audit du 17/10 : la simple consultation d'une facture lui attribuait un numéro définitif de la séquence légale, même pour une commande impayée ou annulée.</span></li>
+  <li class="regle" id="SEC-156" data-niveau="doit"><b>SEC-156</b><span class="niv doit">Doit</span><strong>Les états d'un objet forment un automate explicite.</strong> Chaque transition n'est permise que depuis des états nommés et se conditionne dans l'écriture (<code>WHERE statut = 'ouvert'</code>). Une transition hors automate répond 409 avec un code stable.
+    <span class="pq">Une offre pouvait être reposée après acceptation : le prix de la pièce changeait, la commande gardait l'ancien (audit du 17/10, 409 <code>offer_after_acceptance</code>).</span></li>
+  <li class="regle" id="SEC-157" data-niveau="doit"><b>SEC-157</b><span class="niv doit">Doit</span><strong>Un consentement ne se donne qu'au nom de soi.</strong> Une route qui enregistre une acceptation (CGV, renonciation à la rétractation, publication) est réservée à la personne concernée, et l'auteur du geste est horodaté avec lui. Le personnel ne peut pas consentir pour un client.
+    <span class="pq">Sinon, la preuve juridique devient contestable.</span></li>
+</ul>
+</section>
+
+<section id="quotas">
+<h2>Quotas et adresse IP</h2>
+<div class="tableau">
+<table>
+  <thead><tr><th>Route</th><th>Quota de référence</th><th>Clé</th></tr></thead>
+  <tbody>
+    <tr><td>Inscription</td><td>5 / heure</td><td>IP</td></tr>
+    <tr><td>Connexion</td><td>10 / minute</td><td>IP + e-mail</td></tr>
+    <tr><td>Envoi d'e-mails (code, mot de passe oublié)</td><td>3 / 15 min</td><td>IP</td></tr>
+    <tr><td>Essais de code</td><td>10 / 10 min</td><td>IP (et 5 par code en base)</td></tr>
+    <tr><td>Renvois de code</td><td>6 / 15 min</td><td>IP</td></tr>
+    <tr><td>Envoi de fichiers</td><td>dédié, bas</td><td>compte + IP</td></tr>
+    <tr><td>Passage en caisse</td><td>20 / minute</td><td>IP</td></tr>
+    <tr><td>Appels coûteux vers un tiers</td><td>30 / minute</td><td>IP</td></tr>
+    <tr><td>API générale</td><td>300 / minute</td><td>IP</td></tr>
+  </tbody>
+</table>
+</div>
+<ul class="regles">
+  <li class="regle" id="SEC-40" data-niveau="doit"><b>SEC-40</b><span class="niv doit">Doit</span><strong>Un quota par route sensible</strong>, en plus du quota général. Chaque nouvel endpoint se demande quel quota il lui faut.</li>
+  <li class="regle" id="SEC-41" data-niveau="doit"><b>SEC-41</b><span class="niv doit">Doit</span><strong>Double comptage IP + compte</strong> sur la connexion. Par IP seule, un botnet martèle un compte ; par compte seul, une IP balaie mille comptes.</li>
+  <li class="regle" id="SEC-42" data-niveau="doit"><b>SEC-42</b><span class="niv doit">Doit</span><strong>Une adresse IP fiable.</strong> Une liste explicite de proxys de confiance ; ne lire l'en-tête du client que si la connexion vient d'eux ; ne transmettre à l'API qu'une seule adresse.
+    <span class="pq">Sur Railway, <code>X-Forwarded-For</code> contient un relais CDN dont l'adresse change à chaque requête. Seul <code>X-Real-IP</code>, posé et écrasé par le proxy de Railway, est fiable. Sans cela, aucun quota ne bloquait personne (constaté en audit).</span>
+    <span class="verif">Envoyer une requête avec un <code>X-Real-IP</code> forgé : la valeur doit être remplacée. Envoyer 11 connexions en une minute : la 11ᵉ doit répondre 429.</span></li>
+  <li class="regle" id="SEC-43" data-niveau="doit"><b>SEC-43</b><span class="niv doit">Doit</span><strong>Lire la clé du quota avant le handler.</strong> Si le quota dépend du corps de la requête (l'adresse e-mail, par exemple), il le lit lui-même.</li>
+  <li class="regle" id="SEC-44" data-niveau="devrait"><b>SEC-44</b><span class="niv devrait">Devrait</span><strong>Quotas dans un stockage partagé (Redis) dès qu'il y a plus d'une instance.</strong> En mémoire, le quota réel est multiplié par le nombre d'instances (dette à inscrire tant qu'on est seul).</li>
+  <li class="regle" id="SEC-158" data-niveau="doit"><b>SEC-158</b><span class="niv doit">Doit</span><strong>Une ressource rare a un plafond par compte, vérifié sous verrou.</strong> Réservation d'une pièce unique, panier de stock limité, échanges ouverts : le compte est verrouillé (<code>FOR UPDATE</code>) dans la transaction de création, et au-delà du plafond la réponse est 409 avec un message qui explique. Le personnel n'est pas concerné.
+    <span class="pq">Un compte jetable qui réserve par script toutes les combinaisons uniques rend la boutique inutilisable sans rien voler : c'est un déni de service métier (audits du 17/10 et du 16/11).</span></li>
+  <li class="regle" id="SEC-159" data-niveau="doit"><b>SEC-159</b><span class="niv doit">Doit</span><strong>Toute écriture d'un client a un quota propre</strong>, au-delà du quota général : création, nouvelle version, message, avis, signalement. Un limiteur par route, sans budget partagé implicite entre deux routes.</li>
+  <li class="regle" id="SEC-160" data-niveau="devrait"><b>SEC-160</b><span class="niv devrait">Devrait</span><strong>Limiteur robuste</strong> : adresses IPv6 regroupées par préfixe /64 (sinon un attaquant repart à zéro à chaque requête), table de compteurs bornée en taille. L'API lit elle aussi l'en-tête fiable (<code>X-Real-IP</code>), pour que l'adresse soit juste même si le serveur de pages est contourné.</li>
+  <li class="regle" id="SEC-161" data-niveau="devrait"><b>SEC-161</b><span class="niv devrait">Devrait</span><strong>Formulaire public sans compte</strong> (signalement, contact, lettre d'information) : piège à robots (champ caché), quota par IP, plafond quotidien global, réponse identique dans tous les cas.</li>
+</ul>
+</section>
+
+<section id="entrees">
+<h2>Entrées et injections</h2>
+<ul class="regles">
+  <li class="regle" id="SEC-50" data-niveau="doit"><b>SEC-50</b><span class="niv doit">Doit</span><strong>Corps de requête bornés</strong> (1 Mio par défaut ; seules les routes d'envoi de fichiers sont relevées, et nommées explicitement). En-têtes bornés. Délais de lecture et d'écriture posés (anti-Slowloris).</li>
+  <li class="regle" id="SEC-51" data-niveau="doit"><b>SEC-51</b><span class="niv doit">Doit</span><strong>Texte nettoyé</strong> : UTF-8 vérifié, caractères de contrôle retirés (ils servent à brouiller les journaux et à injecter des en-têtes), longueur comptée en runes.</li>
+  <li class="regle" id="SEC-52" data-niveau="doit"><b>SEC-52</b><span class="niv doit">Doit</span><strong>Aucun HTML saisi n'est interprété.</strong> React échappe par défaut ; <code>dangerouslySetInnerHTML</code> est interdit sur un contenu saisi. Un e-mail HTML échappe aussi ce qu'il cite.</li>
+  <li class="regle" id="SEC-53" data-niveau="doit"><b>SEC-53</b><span class="niv doit">Doit</span><strong>Import CSV</strong> : réservé au personnel, borné (2 Mio, 2 000 lignes), lu en mémoire, jamais écrit ni exécuté, chaque cellule passée par le même nettoyage que la saisie manuelle, écriture en une transaction (tout ou rien), journalisé, rien publié d'office.</li>
+  <li class="regle" id="SEC-54" data-niveau="doit"><b>SEC-54</b><span class="niv doit">Doit</span><strong>Liste fermée</strong> pour tout ce qui l'admet : pays, transporteurs, variantes d'image, colonnes de tri. Un format vérifié avant d'être placé dans une URL (numéro de suivi, identifiant <code>AW-</code> suivi de chiffres).</li>
+</ul>
+</section>
+
+<section id="xss">
+<h2>Cross-site scripting (XSS)</h2>
+<p>Le XSS fait exécuter un script de l'attaquant dans la page, sur le domaine du site. Il prend trois formes. <strong>Stocké</strong> : un avis, un nom ou un message contient du script, affiché à tous les visiteurs. <strong>Réfléchi</strong> : une saisie renvoyée telle quelle dans la réponse. <strong>DOM</strong> : le front lit <code>location</code>, un paramètre ou une réponse, et l'écrit dans la page. Une fois exécuté, le script agit avec les droits de la victime.</p>
+<ul class="regles">
+  <li class="regle" id="SEC-130" data-niveau="doit"><b>SEC-130</b><span class="niv doit">Doit</span><strong>Toute donnée affichée est traitée comme du texte</strong>, quelle qu'en soit la source : saisie d'un utilisateur, back-office, import CSV, webhook, réponse d'une API tierce, nom de fichier, paramètre d'URL. L'échappement dépend du contexte de sortie (HTML, attribut, URL, JavaScript, CSS). On ne le choisit pas en fonction de la confiance qu'on accorde à l'auteur.</li>
+  <li class="regle" id="SEC-131" data-niveau="doit"><b>SEC-131</b><span class="niv doit">Doit</span><strong>Rendu React par JSX uniquement.</strong> Sont interdits sur un contenu qui n'est pas une constante du code : <code>dangerouslySetInnerHTML</code>, <code>innerHTML</code>, <code>outerHTML</code>, <code>insertAdjacentHTML</code>, <code>document.write</code>, <code>eval</code>, <code>new Function</code>, et <code>setTimeout</code> ou <code>setInterval</code> avec une chaîne. Si du HTML riche est vraiment nécessaire (Markdown, texte mis en forme), il passe par un assainisseur reconnu (DOMPurify) avec une liste blanche de balises, et une AD le consigne.</li>
+  <li class="regle" id="SEC-132" data-niveau="doit"><b>SEC-132</b><span class="niv doit">Doit</span><strong>Les URL placées dans <code>href</code>, <code>src</code> ou <code>action</code> ont un schéma en liste blanche</strong> (<code>https:</code>, <code>http:</code>, <code>mailto:</code>, <code>tel:</code>, chemins relatifs). React 18 ne fait qu'avertir sur <code>javascript:</code> : il ne bloque pas.
+    <span class="pq">Un lien « site web » saisi dans un profil ou un avis, <code>javascript:fetch(…)</code>, s'exécute au clic.</span></li>
+  <li class="regle" id="SEC-133" data-niveau="doit"><b>SEC-133</b><span class="niv doit">Doit</span><strong>Le front n'écrit jamais <code>location.hash</code>, <code>location.search</code> ni <code>document.referrer</code> dans le DOM</strong>, sauf comme texte. Un paramètre qui choisit une vue est comparé à une liste fermée.</li>
+  <li class="regle" id="SEC-134" data-niveau="doit"><b>SEC-134</b><span class="niv doit">Doit</span><strong>Côté serveur, aucun HTML construit par concaténation.</strong> L'API répond en <code>application/json</code> avec <code>nosniff</code>. Une erreur ne renvoie pas la saisie dans du HTML. Les e-mails et les pages générées par Go utilisent <code>html/template</code> (échappement selon le contexte), jamais <code>text/template</code>.</li>
+  <li class="regle" id="SEC-135" data-niveau="doit"><b>SEC-135</b><span class="niv doit">Doit</span><strong>Un JSON injecté dans une page</strong> (données structurées JSON-LD, état initial) a ses <code>&lt;</code> échappés en <code>\u003c</code>. Sinon, une valeur contenant <code>&lt;/script&gt;</code> ferme le bloc et ouvre le sien.</li>
+  <li class="regle" id="SEC-136" data-niveau="doit"><b>SEC-136</b><span class="niv doit">Doit</span><strong>La CSP est la seconde ligne de défense, jamais la première</strong> : <code>script-src</code> sans <code>'unsafe-inline'</code> ni <code>'unsafe-eval'</code>, <code>object-src 'none'</code>, <code>base-uri 'self'</code>. Un script en ligne indispensable passe par un nonce ou une empreinte. <code>'unsafe-inline'</code> n'est toléré que dans <code>style-src</code>, où le risque est faible. Voir <a href="#en-tetes">en-têtes</a>.</li>
+  <li class="regle" id="SEC-137" data-niveau="doit"><b>SEC-137</b><span class="niv doit">Doit</span><strong>Limiter ce qu'un XSS peut voler</strong> : jeton d'accès en mémoire et de courte durée, jeton de rafraîchissement en cookie <code>HttpOnly</code> (<a href="#SEC-16">SEC-16</a>, <a href="#SEC-17">SEC-17</a>). Aucun secret ni donnée personnelle dans <code>localStorage</code>. Un XSS reste grave, puisqu'il agit dans la page au nom de la victime, mais il n'emporte pas la session durable.</li>
+  <li class="regle" id="SEC-138" data-niveau="doit"><b>SEC-138</b><span class="niv doit">Doit</span><strong>Les formats porteurs de script sont neutralisés à l'entrée</strong> : SVG reconstruit ou refusé (<a href="#SEC-62">SEC-62</a>), PDF servi en téléchargement (<a href="#SEC-65">SEC-65</a>), images ré-encodées (<a href="#SEC-60">SEC-60</a>), contenu servi avec <code>nosniff</code> et le bon <code>Content-Type</code>.</li>
+  <li class="regle" id="SEC-139" data-niveau="devrait"><b>SEC-139</b><span class="niv devrait">Devrait</span><strong>Tester et outiller</strong>. Dans chaque champ affiché publiquement (avis, nom, message, libellé du back-office), un test injecte <code>&lt;img src=x onerror=alert(1)&gt;</code>, <code>"&gt;&lt;script&gt;alert(1)&lt;/script&gt;</code> et <code>javascript:alert(1)</code>, puis vérifie que le rendu reste du texte. ESLint active <code>react/no-danger</code>, <code>no-eval</code> et <code>no-implied-eval</code>.</li>
+  <li class="regle" id="SEC-140" data-niveau="peut"><b>SEC-140</b><span class="niv peut">Peut</span><strong>Trusted Types</strong> (<code>require-trusted-types-for 'script'</code> dans la CSP) : le navigateur refuse alors toute écriture de HTML brut dans le DOM hors d'une politique déclarée. Les navigateurs Chromium le gèrent ; partout ailleurs, la règle est simplement ignorée.</li>
+</ul>
+</section>
+
+<section id="fichiers">
+<h2>Fichiers reçus</h2>
+<ul class="regles">
+  <li class="regle" id="SEC-60" data-niveau="doit"><b>SEC-60</b><span class="niv doit">Doit</span><strong>Rien n'est servi tel qu'il a été reçu.</strong> Chaque image est décodée en pixels puis ré-encodée (WebP en plusieurs tailles). Un fichier polyglotte (image valide et script à la fois) devient inopérant.</li>
+  <li class="regle" id="SEC-61" data-niveau="doit"><b>SEC-61</b><span class="niv doit">Doit</span><strong>Format reconnu à la signature du fichier</strong>, jamais au <code>Content-Type</code> ni à l'extension fournis par le client. Liste blanche : JPEG, PNG, WebP (et PDF pour les pièces jointes).</li>
+  <li class="regle" id="SEC-62" data-niveau="doit"><b>SEC-62</b><span class="niv doit">Doit</span><strong>SVG refusé tel quel.</strong> C'est du XML qui peut porter du script, donc un XSS stocké. Si un SVG est nécessaire (gabarit, logo), le parseur en extrait les coordonnées et reconstruit sa propre structure, puis jette le fichier. Sont refusés : <code>script</code>, <code>foreignObject</code>, <code>image</code>, <code>use</code>, <code>iframe</code>, les attributs hors liste blanche, les entités externes (XXE), les fichiers hors bornes.</li>
+  <li class="regle" id="SEC-63" data-niveau="doit"><b>SEC-63</b><span class="niv doit">Doit</span><strong>Dimensions déclarées vérifiées avant toute allocation.</strong> Un PNG de quelques Ko qui annonce 50 000 × 50 000 pixels ne doit pas faire tomber le conteneur. Décodages simultanés bornés (deux, par exemple).</li>
+  <li class="regle" id="SEC-162" data-niveau="doit"><b>SEC-162</b><span class="niv doit">Doit</span><strong>La mémoire du conteneur est bornée et le décodage aussi</strong> : plafond de pixels propre à chaque usage (16 mégapixels pour une pièce jointe, par exemple), sémaphore global de décodage, limite mémoire du conteneur et <code>GOMEMLIMIT</code> réglés.
+    <span class="pq">Une image de 40 mégapixels pèse peu compressée mais alloue environ 160 Mo au décodage, autant pour le redressement EXIF. Une dizaine d'envois simultanés font tuer le conteneur (audit du 17/10).</span></li>
+  <li class="regle" id="SEC-64" data-niveau="doit"><b>SEC-64</b><span class="niv doit">Doit</span><strong>Métadonnées effacées</strong> : EXIF (position GPS, appareil), XMP, IPTC, textes PNG. Une photo pivotée est redressée.</li>
+  <li class="regle" id="SEC-65" data-niveau="doit"><b>SEC-65</b><span class="niv doit">Doit</span><strong>Un PDF n'est jamais rendu en ligne</strong> : <code>Content-Disposition: attachment</code>, <code>nosniff</code>, <code>private, no-store</code>. Un PDF affiché dans la page exécute son propre JavaScript sur le domaine.</li>
+  <li class="regle" id="SEC-66" data-niveau="doit"><b>SEC-66</b><span class="niv doit">Doit</span><strong>Public et privé séparés.</strong> Un média de catalogue est public et en cache immuable. Une pièce jointe est privée : table distincte, espace privé, une seule route authentifiée pour la lire. Un contenu en attente de modération répond 404 tant qu'il n'est pas publié.</li>
+  <li class="regle" id="SEC-67" data-niveau="doit"><b>SEC-67</b><span class="niv doit">Doit</span><strong>Nom de téléchargement assaini</strong> : composantes de chemin et caractères de contrôle retirés (injection d'en-tête HTTP).</li>
+  <li class="regle" id="SEC-68" data-niveau="devrait"><b>SEC-68</b><span class="niv devrait">Devrait</span><strong>Un fichier joint plutôt qu'une URL à télécharger</strong> pour les imports. Une URL à aller chercher est une porte ouverte à la SSRF.</li>
+</ul>
+</section>
+
+<section id="en-tetes">
+<h2>En-têtes HTTP et navigateur</h2>
+<pre><code>Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+  img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self';
+  frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'
+Strict-Transport-Security: max-age=31536000; includeSubDomains; preload   (production)
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=()
+Cross-Origin-Opener-Policy: same-origin</code></pre>
+<ul class="regles">
+  <li class="regle" id="SEC-70" data-niveau="doit"><b>SEC-70</b><span class="niv doit">Doit</span><strong>Ces en-têtes sur l'API et sur les pages HTML</strong> (posés par le serveur de pages). C'est sur les pages que la CSP protège.</li>
+  <li class="regle" id="SEC-71" data-niveau="doit"><b>SEC-71</b><span class="niv doit">Doit</span><strong>CSP sans <code>unsafe-eval</code> ni script distant</strong>, sauf exception nommée et justifiée (outil d'audience chargé après consentement, ouvert à son seul domaine). La CSP de l'API reste stricte.</li>
+  <li class="regle" id="SEC-72" data-niveau="doit"><b>SEC-72</b><span class="niv doit">Doit</span><strong>CORS restreint aux origines nommées.</strong> Jamais de joker <code>*</code> avec des identifiants. Idéalement, il n'y a pas de CORS du tout (même origine, <a href="10-deploiement.html#topologie">chapitre 10</a>).</li>
+  <li class="regle" id="SEC-73" data-niveau="devrait"><b>SEC-73</b><span class="niv devrait">Devrait</span><strong>Polices et scripts hébergés localement.</strong> Aucun CDN tiers : c'est à la fois une question de CSP et de RGPD (l'IP du visiteur part chez le tiers).</li>
+  <li class="regle" id="SEC-163" data-niveau="doit"><b>SEC-163</b><span class="niv doit">Doit</span><strong>Les en-têtes se vérifient sur la page servie en production</strong> (<code>curl -I https://domaine/</code>), pas dans le code. Posés par l'API seule, ils protègent du JSON et laissent le document HTML nu.</li>
+  <li class="regle" id="SEC-164" data-niveau="doit"><b>SEC-164</b><span class="niv doit">Doit</span><strong>HSTS <code>preload</code> seulement si tous les sous-domaines servent du HTTPS.</strong> L'inscription à la liste de préchargement des navigateurs est difficile à défaire.</li>
+  <li class="regle" id="SEC-165" data-niveau="doit"><b>SEC-165</b><span class="niv doit">Doit</span><strong>Rien de l'outillage de développement en production</strong> : Swagger UI, routes de débogage, profilage et données de démonstration sont coupés quand <code>APP_ENV=production</code>.</li>
+</ul>
+</section>
+
+<section id="exposition">
+<h2>Ce qui ne doit pas sortir</h2>
+<ul class="regles">
+  <li class="regle" id="SEC-80" data-niveau="doit"><b>SEC-80</b><span class="niv doit">Doit</span><strong>Les données sensibles pour l'entreprise ne sont pas exposées publiquement</strong> : stock réel, coût d'achat, marge. Seule la disponibilité l'est. Un test inspecte le JSON sérialisé pour verrouiller la règle.
+    <span class="pq">Un champ qu'on n'affiche pas reste lisible dans les outils de développement.</span></li>
+  <li class="regle" id="SEC-81" data-niveau="doit"><b>SEC-81</b><span class="niv doit">Doit</span><strong>Un endpoint public ne renvoie que ce que l'écran public montre déjà.</strong> Aucune donnée d'un autre client, jamais.</li>
+  <li class="regle" id="SEC-82" data-niveau="doit"><b>SEC-82</b><span class="niv doit">Doit</span><strong>Les identités publiques sont réduites</strong> (« Prénom N. »), figées au moment de la publication. L'adresse e-mail n'est servie qu'au personnel.</li>
+</ul>
+</section>
+
+<section id="paiement">
+<h2>Paiement</h2>
+<ul class="regles">
+  <li class="regle" id="SEC-90" data-niveau="doit"><b>SEC-90</b><span class="niv doit">Doit</span><strong>Délégué à un prestataire certifié PCI-DSS</strong> (redirection ou champ hébergé). Aucune donnée de carte ne transite par le serveur ni n'y est stockée ; seule une référence opaque est conservée.</li>
+  <li class="regle" id="SEC-91" data-niveau="doit"><b>SEC-91</b><span class="niv doit">Doit</span><strong>Le montant vient toujours de la base</strong>, jamais de la requête. Il est figé côté serveur à l'entrée au panier ou à l'acceptation d'une offre.</li>
+  <li class="regle" id="SEC-92" data-niveau="doit"><b>SEC-92</b><span class="niv doit">Doit</span><strong>L'URL de retour ne prouve rien.</strong> La page de retour demande au serveur de vérifier. Le serveur lit la session chez le prestataire avec sa clé secrète. Il n'encaisse que si le statut est payé, que les métadonnées désignent bien ce règlement et que le montant concorde.</li>
+  <li class="regle" id="SEC-93" data-niveau="doit"><b>SEC-93</b><span class="niv doit">Doit</span><strong>Webhook vérifié par signature</strong> ; encaissement idempotent entre le webhook et la vérification du retour (aucun double encaissement).</li>
+  <li class="regle" id="SEC-94" data-niveau="doit"><b>SEC-94</b><span class="niv doit">Doit</span><strong>Un écart de montant n'encaisse rien d'office.</strong> Le règlement est marqué, et le personnel est prévenu.</li>
+  <li class="regle" id="SEC-95" data-niveau="doit"><b>SEC-95</b><span class="niv doit">Doit</span><strong>Clé d'idempotence incluant le montant.</strong> Changer la livraison ferme la page de paiement ouverte pour l'ancien montant.</li>
+  <li class="regle" id="SEC-96" data-niveau="devrait"><b>SEC-96</b><span class="niv devrait">Devrait</span><strong>L'interface attend l'événement réel</strong> (vérification puis relecture) et ne reste jamais indéfiniment sur « paiement en cours de confirmation ». Au-delà d'un délai, elle dit quoi faire.</li>
+  <li class="regle" id="SEC-166" data-niveau="doit"><b>SEC-166</b><span class="niv doit">Doit</span><strong>« Paiement terminé » n'est pas « fonds reçus ».</strong> L'événement de fin de paiement (<code>checkout.session.completed</code>) ne vaut encaissement que si <code>payment_status</code> vaut <code>paid</code> (ou <code>no_payment_required</code>). Sinon on attend <code>async_payment_succeeded</code>, et on traite <code>async_payment_failed</code>. Si les paiements différés (prélèvement SEPA, virement) ne sont pas voulus, les moyens de paiement sont restreints explicitement. Un test couvre un événement « terminé » non payé.
+    <span class="pq">Les moyens de paiement « dynamiques » du prestataire activent parfois SEPA par défaut. La confection d'une pièce unique pouvait démarrer sur un prélèvement qui échouerait ensuite (audits du 17/10 et du 25/10).</span></li>
+  <li class="regle" id="SEC-167" data-niveau="doit"><b>SEC-167</b><span class="niv doit">Doit</span><strong>Le règlement à encaisser est relu sous verrou</strong> (<code>FOR UPDATE</code>). Le webhook, la vérification du retour et l'encaissement manuel peuvent arriver ensemble ; un seul encaisse et un seul accusé de réception part.</li>
+  <li class="regle" id="SEC-168" data-niveau="doit"><b>SEC-168</b><span class="niv doit">Doit</span><strong>La configuration refuse une clé de test en production</strong>, et une clé de production hors production.</li>
+</ul>
+</section>
+
+<section id="exports">
+<h2>Exports</h2>
+<ul class="regles">
+  <li class="regle" id="SEC-100" data-niveau="doit"><b>SEC-100</b><span class="niv doit">Doit</span><strong>Export CSV protégé contre l'injection de formule</strong> : toute cellule commençant par <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, une tabulation ou un retour chariot est préfixée d'une apostrophe.</li>
+  <li class="regle" id="SEC-101" data-niveau="doit"><b>SEC-101</b><span class="niv doit">Doit</span><strong>Export réservé au personnel, journalisé, minimisé</strong> (pas d'e-mail ni d'adresse complète si l'usage ne l'exige pas).</li>
+  <li class="regle" id="SEC-102" data-niveau="doit"><b>SEC-102</b><span class="niv doit">Doit</span><strong>L'export des données d'un utilisateur</strong> (droit d'accès) ne contient que les siennes, et le fichier n'est pas mis en cache.</li>
+</ul>
+</section>
+
+<section id="chaine">
+<h2>Secrets et chaîne d'approvisionnement</h2>
+<ul class="regles">
+  <li class="regle" id="SEC-110" data-niveau="doit"><b>SEC-110</b><span class="niv doit">Doit</span><strong>Secrets hors du dépôt, rotation en cas de fuite.</strong> Une fuite supposée vaut une fuite.</li>
+  <li class="regle" id="SEC-169" data-niveau="doit"><b>SEC-169</b><span class="niv doit">Doit</span><strong>Un fichier d'exemple ne contient aucune valeur réelle</strong>, et un détecteur de secrets (gitleaks ou équivalent) passe avant chaque commit et dans l'intégration continue.
+    <span class="pq">Audit du 25/10, constat critique : de vraies clés (e-mail, paiement, logiciel métier, JWT) avaient été commitées dans <code>.env.example</code>.</span></li>
+  <li class="regle" id="SEC-170" data-niveau="doit"><b>SEC-170</b><span class="niv doit">Doit</span><strong>Un secret exposé se change, toujours.</strong> Commité, collé dans une conversation (avec Claude compris), un ticket ou un chat : il est compromis. La rotation est obligatoire. Purger l'historique git est facultatif pour un dépôt privé et ne remplace jamais la rotation.</li>
+  <li class="regle" id="SEC-171" data-niveau="doit"><b>SEC-171</b><span class="niv doit">Doit</span><strong>Aucune base ni sauvegarde dans un dépôt</strong> : <code>*.db</code>, <code>*.sqlite</code>, dumps et exports sont ignorés par git. Si c'est arrivé et que le dépôt a été partagé : retrait, purge de l'historique, inscription au registre des violations (RGPD art. 33.5) et évaluation de la notification.</li>
+  <li class="regle" id="SEC-172" data-niveau="doit"><b>SEC-172</b><span class="niv doit">Doit</span><strong>Secrets et données réelles hors des dossiers synchronisés</strong> (OneDrive, Dropbox, iCloud) : <code>.env</code> local, sauvegardes, exports. Idéalement, le dépôt lui-même vit hors de ces dossiers (la synchronisation de <code>.git</code> et de <code>node_modules</code> corrompt aussi).</li>
+  <li class="regle" id="SEC-173" data-niveau="doit"><b>SEC-173</b><span class="niv doit">Doit</span><strong>Clés de développement distinctes de celles de production</strong> et restreintes (clé d'e-mail limitée à un domaine de test, mode test du prestataire de paiement). Une clé de développement qui fuit ne doit rien ouvrir en production.</li>
+  <li class="regle" id="SEC-111" data-niveau="doit"><b>SEC-111</b><span class="niv doit">Doit</span><strong><code>govulncheck</code> et <code>npm audit</code> à chaque itération</strong>, avec pour cible zéro vulnérabilité <em>appelée</em>. Un avis non applicable est consigné en dette avec sa raison.</li>
+  <li class="regle" id="SEC-112" data-niveau="doit"><b>SEC-112</b><span class="niv doit">Doit</span><strong>Chaîne d'outils tenue à jour</strong>, en particulier tout ce qui décode des fichiers fournis par des tiers (décodeurs d'images, parseurs).</li>
+  <li class="regle" id="SEC-113" data-niveau="doit"><b>SEC-113</b><span class="niv doit">Doit</span><strong>Image d'exécution minimale</strong> (distroless), utilisateur non root, binaire statique, versions d'images exactes. Voir le <a href="10-deploiement.html#docker">chapitre 10</a>.</li>
+  <li class="regle" id="SEC-114" data-niveau="devrait"><b>SEC-114</b><span class="niv devrait">Devrait</span><strong>Peu de dépendances front.</strong> Chaque bibliothèque ajoutée est une surface : se demander si vingt lignes ne suffisent pas.</li>
+  <li class="regle" id="SEC-174" data-niveau="devrait"><b>SEC-174</b><span class="niv devrait">Devrait</span><strong>Deux périmètres d'audit des dépendances.</strong> Ce qui part en production (<code>npm audit --omit=dev</code>, <code>govulncheck</code>) doit être à zéro vulnérabilité appelée. L'outillage de développement (serveur Vite, Vitest, scripts de médias) compte aussi : il tourne sur le poste et l'expose. Un outil qui embarque sa propre chaîne (Caddy embarque Go) se met à jour pour en recevoir les correctifs.</li>
+  <li class="regle" id="SEC-175" data-niveau="devrait"><b>SEC-175</b><span class="niv devrait">Devrait</span><strong>Une exception à « non root » est écrite</strong> (AD et README) avec sa raison et ce qui borne le risque. Exemple : volume monté au nom de root sur l'hébergeur, image distroless sans shell ni outils.</li>
+</ul>
+</section>
+
+<section id="audits">
+<h2>Audits</h2>
+<ul class="regles">
+  <li class="regle" id="SEC-120" data-niveau="doit"><b>SEC-120</b><span class="niv doit">Doit</span><strong>Audit de sécurité daté avant la mise en ligne</strong>, puis à chaque jalon pour un projet de criticité haute. Il est rangé dans <code>docs/audits/audit-securite-AAAA-MM-JJ.html</code>.</li>
+  <li class="regle" id="SEC-121" data-niveau="devrait"><b>SEC-121</b><span class="niv devrait">Devrait</span><strong>Format d'un audit</strong> : synthèse (compteurs par sévérité), constats (sévérité, preuve, scénario d'attaque, correctif), points conformes, plan d'action, méthode et limites. Chaque constat corrigé renvoie au commit ou à l'AD.</li>
+  <li class="regle" id="SEC-122" data-niveau="devrait"><b>SEC-122</b><span class="niv devrait">Devrait</span><strong>Mesurer plutôt que supposer</strong> : un en-tête forgé, un quota, une CSP se vérifient par une vraie requête contre l'environnement, et le résultat est noté avec sa date.</li>
+  <li class="regle" id="SEC-123" data-niveau="doit"><b>SEC-123</b><span class="niv doit">Doit</span><strong>Un audit reprend chaque constat ouvert du précédent</strong>, avec son état (corrigé, accepté avec raison, planifié, à vérifier). Un constat jamais repris finit par se perdre : deux constats du 17/10 étaient encore ouverts le 25/10.</li>
+  <li class="regle" id="SEC-124" data-niveau="doit"><b>SEC-124</b><span class="niv doit">Doit</span><strong>Méthode de revue de code</strong> : carte de toutes les routes avec leurs gardes (authentification, rôle, quota) ; chaque route à identifiant vérifiée pour l'IDOR ; recherche systématique des requêtes construites, des affectations en masse, des fuites d'erreur, des redirections, du HTML injecté, des lectures puis écritures sans verrou ; <code>govulncheck</code> et <code>npm audit</code>. Ce qui n'a pas pu être fait est écrit dans « Méthode et limites ».</li>
+  <li class="regle" id="SEC-125" data-niveau="doit"><b>SEC-125</b><span class="niv doit">Doit</span><strong>Contrôles dynamiques à rejouer contre la production</strong> à chaque audit et après chaque changement d'infrastructure : en-têtes de la page d'accueil ; redirection HTTP vers HTTPS (301) ; CORS d'une origine étrangère refusé ; Swagger absent ; API sans domaine public ; webhooks non signés refusés (400/401) ; jeton <code>alg:none</code> refusé ; traversée de chemin sur les médias (404) ; segment par défaut du back-office introuvable ; rafale de connexions (le 11ᵉ essai reçoit 429) ; <code>X-Real-IP</code> forgé remplacé.</li>
+  <li class="regle" id="SEC-126" data-niveau="doit"><b>SEC-126</b><span class="niv doit">Doit</span><strong>Un rapport d'audit est confidentiel</strong> : il décrit des faiblesses exploitables. Il vit dans un dépôt privé et ne se publie jamais.</li>
+</ul>
+</section>
+
+<nav class="suite" aria-label="Chapitre précédent et suivant">
+  <a href="04-backend.html" rel="prev">← 04 · Backend et données</a>
+  <a href="06-frontend.html" rel="next">06 · Frontend →</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

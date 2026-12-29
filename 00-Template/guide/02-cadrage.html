@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norme kdev — 02 · Cadrage</title>
+<meta name="description" content="Cadrage d'un projet kdev : questions de lancement, cahier des charges, évaluation de criticité, modèle métier et jalons.">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+<nav class="sommaire" aria-label="Chapitres du guide">
+  <p>Norme kdev</p>
+  <ol>
+    <li><a href="index.html">00 · Mode d'emploi</a></li>
+    <li><a href="01-conduite.html">01 · Conduite de Claude</a></li>
+    <li><a href="02-cadrage.html" aria-current="page">02 · Cadrage</a></li>
+    <li><a href="03-initialisation.html">03 · Initialisation du dépôt</a></li>
+    <li><a href="04-backend.html">04 · Backend et données</a></li>
+    <li><a href="05-securite.html">05 · Sécurité</a></li>
+    <li><a href="06-frontend.html">06 · Frontend</a></li>
+    <li><a href="07-style.html">07 · Style et direction artistique</a></li>
+    <li><a href="08-juridique.html">08 · Juridique et RGPD</a></li>
+    <li><a href="09-qualite.html">09 · Qualité et tests</a></li>
+    <li><a href="10-deploiement.html">10 · Déploiement et exploitation</a></li>
+    <li><a href="11-mise-en-ligne.html">11 · Mise en ligne</a></li>
+    <li><a href="12-modeles.html">12 · Modèles de fichiers</a></li>
+    <li><a href="13-retours.html">13 · Retours d'expérience</a></li>
+  </ol>
+</nav>
+<main id="contenu">
+
+<header class="entete">
+  <p class="surtitre">Norme kdev · chapitre 02 · phase 0</p>
+  <h1>Cadrage</h1>
+  <p class="chapeau">Ce qu'il faut savoir avant la première ligne de code. Un cadrage oublié se paie plus tard en migrations, en réécritures et en mises en conformité.</p>
+</header>
+
+<section id="cdc">
+<h2>Le cahier des charges fait foi</h2>
+<ul class="regles">
+  <li class="regle" id="CAD-01" data-niveau="doit"><b>CAD-01</b><span class="niv doit">Doit</span><strong>Un projet a un cahier des charges (CDC)</strong>, rangé dans le dépôt (<code>Cahier des Charges/</code> ou <code>docs/</code>). S'il n'en existe pas, en écrire un court avec l'utilisateur à partir des questions ci-dessous.</li>
+  <li class="regle" id="CAD-02" data-niveau="devrait"><b>CAD-02</b><span class="niv devrait">Devrait</span><strong>Numéroter les sections du CDC et y renvoyer</strong> depuis le code et la documentation (« CDC §15 »). Une règle reliée à sa source se défend ; une règle orpheline se perd.</li>
+  <li class="regle" id="CAD-03" data-niveau="doit"><b>CAD-03</b><span class="niv doit">Doit</span><strong>Une demande qui contredit le CDC</strong> se signale à l'utilisateur. Si elle est confirmée, une AD consigne l'écart.</li>
+</ul>
+</section>
+
+<section id="questions">
+<h2>Questions de lancement</h2>
+<div class="claude">
+<p>Poser ces questions au démarrage, regroupées et en peu d'échanges. Celles dont la réponse se déduit du contexte ou du CDC ne se posent pas. Consigner les réponses dans <code>documentation.md</code> (section « Cadrage ») et en mémoire si elles sont durables.</p>
+</div>
+
+<h3>Métier</h3>
+<ol>
+  <li>Que fait l'application, en une phrase ? Pour qui ?</li>
+  <li>Quel est le parcours principal, du premier écran à la valeur obtenue (achat, réservation, envoi…) ?</li>
+  <li>Quelles règles métier ne doivent <strong>jamais</strong> être violées ? Exemples : unicité, stock, plafond, délai.</li>
+  <li>Qui décide de quoi ? Le client, le personnel, un système tiers.</li>
+  <li>Quelles informations sont <strong>sensibles pour l'entreprise</strong> et ne doivent pas sortir ? Exemples : marge, coût d'achat, stock réel.</li>
+  <li>Qu'est-ce qui ne se supprime jamais, parce qu'un historique (commande, facture) y renvoie ?</li>
+</ol>
+
+<h3>Utilisateurs et rôles</h3>
+<ol start="7">
+  <li>Quels rôles existent (client, personnel, super-administrateur, partenaire) ?</li>
+  <li>Faut-il un compte pour agir ? Une commande sans compte est-elle voulue ?</li>
+  <li>Combien de personnes au back-office ? Depuis quels appareils ?</li>
+</ol>
+
+<h3>Données personnelles</h3>
+<ol start="10">
+  <li>Quelles données personnelles seront collectées ? Pour chacune : pourquoi, et combien de temps ?</li>
+  <li>Y a-t-il des <strong>données sensibles</strong> au sens de l'art. 9 du RGPD (santé, opinions, biométrie) ou des données qui s'en approchent (mesures corporelles, notes libres) ?</li>
+  <li>Y a-t-il des mineurs parmi les utilisateurs ?</li>
+  <li>Quels prestataires recevront des données : hébergeur, e-mail, paiement, logiciel métier ?</li>
+</ol>
+
+<h3>Argent</h3>
+<ol start="14">
+  <li>Y a-t-il des paiements ? Comptant, acompte, échéancier, abonnement ?</li>
+  <li>Le régime de TVA : franchise en base, assujetti ? Faut-il des factures, une numérotation, des avoirs ?</li>
+  <li>Livraison : zones, transporteurs, points relais, frais ?</li>
+</ol>
+
+<h3>Intégrations</h3>
+<ol start="17">
+  <li>Quels systèmes tiers ? Pour chacun : qui est la source de vérité de quelle donnée ?</li>
+  <li>Synchronisation : webhooks, interrogation périodique, import CSV ?</li>
+</ol>
+
+<h3>Exploitation</h3>
+<ol start="19">
+  <li>Volumétrie attendue (utilisateurs, objets, requêtes) à un an ?</li>
+  <li>Hébergeur, région (UE par défaut), domaine, environnements (dev, préprod, prod) ?</li>
+  <li>Langues de l'interface et du contenu ?</li>
+</ol>
+
+<h3>Juridique</h3>
+<ol start="22">
+  <li>Identité légale de l'éditeur : forme, siège, SIRET, TVA, directeur de la publication ?</li>
+  <li>Vente aux particuliers (B2C), aux professionnels (B2B), ou aux deux ? Un médiateur de la consommation est-il choisi ?</li>
+  <li>Taille de l'entreprise (moins de 10 salariés et moins de 2 M€ ?) : cela conditionne certaines obligations d'accessibilité.</li>
+</ol>
+
+<h3>Style</h3>
+<ol start="25">
+  <li>Un ou plusieurs <strong>exemples</strong> à suivre : site, maquette, fichier HTML, photos. Voir <a href="07-style.html#atelier">l'atelier de direction artistique</a>.</li>
+  <li>Appareils cibles : mobile d'abord ? Tablette ? Téléviseur ?</li>
+  <li>Logo, typographies sous licence, photos disponibles ?</li>
+</ol>
+</section>
+
+<section id="criticite">
+<h2>Évaluer la criticité du projet</h2>
+<p>Le niveau de criticité fixe le niveau d'exigence par défaut. Compter les critères remplis.</p>
+<div class="tableau">
+<table>
+  <thead><tr><th>Critère</th><th>Exemple</th></tr></thead>
+  <tbody>
+    <tr><td>Données personnelles au-delà de l'e-mail</td><td>Adresse, téléphone, historique d'achat</td></tr>
+    <tr><td>Données sensibles ou intimes</td><td>Mesures corporelles, santé, documents d'identité</td></tr>
+    <tr><td>Argent en jeu</td><td>Paiement, acompte, facture</td></tr>
+    <tr><td>Grand public (B2C)</td><td>Droit de la consommation, rétractation, médiateur</td></tr>
+    <tr><td>Fichiers fournis par des tiers</td><td>Photos, PDF, CSV</td></tr>
+    <tr><td>Intégration bidirectionnelle</td><td>Webhooks entrants, envois vers un ERP</td></tr>
+    <tr><td>Stock ou unicité à garantir</td><td>Dernier exemplaire, combinaison unique</td></tr>
+  </tbody>
+</table>
+</div>
+<ul class="regles">
+  <li class="regle" id="CAD-04" data-niveau="doit"><b>CAD-04</b><span class="niv doit">Doit</span><strong>De 0 à 1 critère : criticité basse.</strong> Les règles DOIT s'appliquent ; les DEVRAIT peuvent attendre un jalon ultérieur, avec une dette inscrite.</li>
+  <li class="regle" id="CAD-05" data-niveau="doit"><b>CAD-05</b><span class="niv doit">Doit</span><strong>De 2 à 3 critères : criticité moyenne.</strong> Toutes les règles DOIT et DEVRAIT dès le premier jalon. Audit de sécurité avant la mise en ligne.</li>
+  <li class="regle" id="CAD-06" data-niveau="doit"><b>CAD-06</b><span class="niv doit">Doit</span><strong>4 critères ou plus : criticité haute.</strong> Tout ce qui précède, plus la 2FA dès le premier jalon pour le personnel, un journal d'audit consultable, un audit RGPD et un audit de sécurité datés avant la mise en ligne, puis un audit à chaque jalon.</li>
+</ul>
+<p>Le projet de référence remplissait les sept critères : criticité haute.</p>
+</section>
+
+<section id="modele-metier">
+<h2>Modèle métier : les invariants d'abord</h2>
+<ul class="regles">
+  <li class="regle" id="CAD-07" data-niveau="doit"><b>CAD-07</b><span class="niv doit">Doit</span><strong>Lister les invariants avant les écrans.</strong> Un invariant est une phrase qui doit rester vraie quoi qu'il arrive : « une combinaison vendue ne se revend pas », « le stock n'est jamais négatif », « une facture n'a pas de trou de numérotation ». Chacun deviendra une contrainte en base (<a href="04-backend.html#DB-07">DB-07</a>).</li>
+  <li class="regle" id="CAD-08" data-niveau="doit"><b>CAD-08</b><span class="niv doit">Doit</span><strong>Désigner la source de vérité de chaque donnée.</strong> Quand un système tiers possède une donnée (stock, prix d'achat, matières), l'application la présente, elle ne la possède pas. On l'écrit en AD (« Koloni tient les matières, l'application les présente »).</li>
+  <li class="regle" id="CAD-09" data-niveau="doit"><b>CAD-09</b><span class="niv doit">Doit</span><strong>Ne jamais afficher un chiffre que le métier n'a pas validé.</strong> Un prix « estimé » affiché pendant la conception est un engagement. Tant que le métier n'a pas donné ses chiffres, on n'affiche que ce qui est vrai et vérifiable.</li>
+  <li class="regle" id="CAD-10" data-niveau="devrait"><b>CAD-10</b><span class="niv devrait">Devrait</span><strong>Unités entières.</strong> Argent en centimes, longueurs en millimètres, durées en secondes ou en heures entières. Jamais de flottant pour un montant.</li>
+  <li class="regle" id="CAD-11" data-niveau="devrait"><b>CAD-11</b><span class="niv devrait">Devrait</span><strong>Arrondir dans le sens qui protège l'entreprise</strong> : un coût au centime supérieur, une consommation de matière au millimètre supérieur. L'arrondi choisi est écrit dans l'AD.</li>
+  <li class="regle" id="CAD-12" data-niveau="devrait"><b>CAD-12</b><span class="niv devrait">Devrait</span><strong>Décider tôt du parcours sans compte</strong> (commande invitée). L'ajouter plus tard crée une seconde surface d'authentification.</li>
+</ul>
+</section>
+
+<section id="jalons">
+<h2>Découpage en jalons</h2>
+<p>Découpage type, à adapter. Chaque jalon se termine par une application qui fonctionne, testée et documentée.</p>
+<div class="tableau">
+<table>
+  <thead><tr><th>Jalon</th><th>Contenu</th></tr></thead>
+  <tbody>
+    <tr><td><strong>J1 · Fondations</strong></td><td>Schéma de base et migrations, authentification complète (inscription, vérification d'e-mail, connexion, rafraîchissement, CSRF), en-têtes, quotas, squelette React, thème, Swagger initialisé, Docker</td></tr>
+    <tr><td><strong>J2 · Contenu public</strong></td><td>Catalogue ou contenu en lecture, téléversement d'images, back-office de saisie, pages publiques</td></tr>
+    <tr><td><strong>J3 · Cœur métier</strong></td><td>Le parcours qui crée de la valeur (configurateur, réservation, devis…), avec ses invariants en base</td></tr>
+    <tr><td><strong>J4 · Transactions et espace client</strong></td><td>Panier, commande, paiement, e-mails transactionnels, espace client, droits RGPD en libre-service</td></tr>
+    <tr><td><strong>J5 · Conformité et mise en ligne</strong></td><td>Documents juridiques, consentement, SEO, performance, sauvegardes, recette en préproduction, bascule</td></tr>
+    <tr><td><strong>J6+ · Intégrations</strong></td><td>ERP, logiciels métier, transporteurs, analyse d'audience</td></tr>
+  </tbody>
+</table>
+</div>
+<ul class="regles">
+  <li class="regle" id="CAD-13" data-niveau="doit"><b>CAD-13</b><span class="niv doit">Doit</span><strong>La roadmap vit dans <code>documentation.md</code></strong>, avec un ✅ par élément livré. Ce qui est écarté y reste, barré et expliqué.</li>
+</ul>
+</section>
+
+<section id="sortie">
+<h2>Livrable de sortie du cadrage</h2>
+<ul class="controle">
+  <li>CDC rangé dans le dépôt, sections numérotées.</li>
+  <li>Réponses aux questions de lancement consignées.</li>
+  <li>Criticité évaluée et écrite dans <code>documentation.md</code>.</li>
+  <li>Invariants listés ; source de vérité de chaque donnée désignée.</li>
+  <li>Jalons et roadmap écrits.</li>
+  <li>Direction artistique choisie avec l'utilisateur (<a href="07-style.html#atelier">atelier</a>).</li>
+  <li>Premier brouillon de la liste des traitements de données (<a href="08-juridique.html#registre">registre</a>).</li>
+</ul>
+</section>
+
+<nav class="suite" aria-label="Chapitre précédent et suivant">
+  <a href="01-conduite.html" rel="prev">← 01 · Conduite de Claude</a>
+  <a href="03-initialisation.html" rel="next">03 · Initialisation du dépôt →</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

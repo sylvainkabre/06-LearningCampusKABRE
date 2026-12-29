@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norme kdev — 13 · Retours d'expérience</title>
+<meta name="description" content="Retours d'expérience du projet de référence : symptôme, cause et règle kdev qui en découle. Pour comprendre pourquoi chaque règle existe.">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+<nav class="sommaire" aria-label="Chapitres du guide">
+  <p>Norme kdev</p>
+  <ol>
+    <li><a href="index.html">00 · Mode d'emploi</a></li>
+    <li><a href="01-conduite.html">01 · Conduite de Claude</a></li>
+    <li><a href="02-cadrage.html">02 · Cadrage</a></li>
+    <li><a href="03-initialisation.html">03 · Initialisation du dépôt</a></li>
+    <li><a href="04-backend.html">04 · Backend et données</a></li>
+    <li><a href="05-securite.html">05 · Sécurité</a></li>
+    <li><a href="06-frontend.html">06 · Frontend</a></li>
+    <li><a href="07-style.html">07 · Style et direction artistique</a></li>
+    <li><a href="08-juridique.html">08 · Juridique et RGPD</a></li>
+    <li><a href="09-qualite.html">09 · Qualité et tests</a></li>
+    <li><a href="10-deploiement.html">10 · Déploiement et exploitation</a></li>
+    <li><a href="11-mise-en-ligne.html">11 · Mise en ligne</a></li>
+    <li><a href="12-modeles.html">12 · Modèles de fichiers</a></li>
+    <li><a href="13-retours.html" aria-current="page">13 · Retours d'expérience</a></li>
+  </ol>
+</nav>
+<main id="contenu">
+
+<header class="entete">
+  <p class="surtitre">Norme kdev · chapitre 13 · toutes phases</p>
+  <h1>Retours d'expérience</h1>
+  <p class="chapeau">Les incidents, les dettes et les corrections du projet de référence, chacun ramené à la règle qu'il a fait naître. À lire pour comprendre l'esprit de la norme, et pour reconnaître un symptôme déjà vu.</p>
+</header>
+
+<div class="claude">
+<p>Quand un symptôme rencontré ressemble à une ligne ci-dessous, appliquer d'abord la règle indiquée. Quand un nouvel incident survient, l'ajouter ici (symptôme, cause, règle) et créer la règle dans son chapitre (<a href="index.html#maintenance">GUIDE-01</a>).</p>
+</div>
+
+<section id="securite">
+<h2>Sécurité et infrastructure</h2>
+<div class="tableau large">
+<table>
+  <thead><tr><th>Symptôme</th><th>Cause</th><th>Règle</th></tr></thead>
+  <tbody>
+    <tr><td>Les quotas de connexion ne bloquaient jamais personne.</td><td>L'API retenait l'adresse du proxy de l'hébergeur, différente à chaque requête ; <code>X-Forwarded-For</code> contenait un relais CDN changeant.</td><td><a href="05-securite.html#SEC-42">SEC-42</a>, <a href="10-deploiement.html#OPS-13">OPS-13</a></td></tr>
+    <tr><td>Le quota (IP, e-mail) ne s'appliquait pas.</td><td>L'adresse e-mail était posée par le handler, donc après le middleware de quota.</td><td><a href="05-securite.html#SEC-43">SEC-43</a></td></tr>
+    <tr><td>La photothèque se vidait à chaque redéploiement.</td><td>Dossier de médias sur le disque éphémère du conteneur ; aucun volume attaché.</td><td><a href="04-backend.html#BE-43">BE-43</a>, <a href="10-deploiement.html#OPS-30">OPS-30</a></td></tr>
+    <tr><td>Un onglet se retrouvait déconnecté quand un autre rafraîchissait sa session.</td><td>Le jeton de rafraîchissement, partagé par cookie, était tourné par un onglet puis présenté par l'autre, ce qui passait pour un rejeu ; un échec CSRF effaçait en plus le cookie neuf.</td><td><a href="05-securite.html#SEC-18">SEC-18</a>, <a href="05-securite.html#SEC-19">SEC-19</a>, <a href="05-securite.html#SEC-25">SEC-25</a></td></tr>
+    <tr><td>De vraies clés se trouvaient dans <code>.env.example</code>, commité (audit du 25/10, critique).</td><td>Fichier d'exemple rempli depuis le <code>.env</code> réel ; aucun détecteur de secrets.</td><td><a href="05-securite.html#SEC-169">SEC-169</a>, <a href="05-securite.html#SEC-170">SEC-170</a></td></tr>
+    <tr><td>Des bases SQLite d'un projet voisin étaient versionnées (critique).</td><td><code>*.db</code> absent du <code>.gitignore</code>.</td><td><a href="05-securite.html#SEC-171">SEC-171</a></td></tr>
+    <tr><td>Le mot de passe de la base de production avait été copié trois fois dans la conversation.</td><td>Secret transmis en clair pour aller plus vite.</td><td><a href="01-conduite.html#CL-37">CL-37</a>, <a href="05-securite.html#SEC-170">SEC-170</a></td></tr>
+    <tr><td>Cinq essais faux bloquaient n'importe quel compte, et la réponse trahissait les adresses inscrites.</td><td>Verrou dur sur le compte, code d'erreur distinct.</td><td><a href="05-securite.html#SEC-150">SEC-150</a></td></tr>
+    <tr><td>Un lien de réinitialisation pouvait servir deux fois.</td><td>Lecture puis écriture du jeton sans condition.</td><td><a href="05-securite.html#SEC-153">SEC-153</a></td></tr>
+    <tr><td>Un compte pouvait réserver toutes les pièces uniques par script.</td><td>Ni plafond par compte, ni quota propre sur la validation.</td><td><a href="05-securite.html#SEC-158">SEC-158</a></td></tr>
+    <tr><td>Une dizaine d'envois d'images simultanés pouvait faire tuer le conteneur.</td><td>Décodage non borné en mémoire.</td><td><a href="05-securite.html#SEC-162">SEC-162</a></td></tr>
+    <tr><td>Consulter une facture lui donnait un numéro légal, même impayée.</td><td>Émission déclenchée par un GET.</td><td><a href="05-securite.html#SEC-155">SEC-155</a></td></tr>
+    <tr><td>Le personnel pouvait enregistrer la renonciation à la rétractation au nom d'un client.</td><td>Route de consentement ouverte au personnel.</td><td><a href="05-securite.html#SEC-157">SEC-157</a></td></tr>
+    <tr><td>Activer la 2FA laissait vivre les sessions et les appareils de confiance existants.</td><td>L'activation ne révoquait rien.</td><td><a href="05-securite.html#SEC-151">SEC-151</a></td></tr>
+    <tr><td>40 vulnérabilités atteignables dans la bibliothèque standard Go.</td><td>Image <code>golang:1.26</code> non épinglée, chaîne d'outils ancienne.</td><td><a href="10-deploiement.html#OPS-22">OPS-22</a>, <a href="05-securite.html#SEC-174">SEC-174</a></td></tr>
+    <tr><td>Le schéma différait d'un environnement à l'autre.</td><td><code>AutoMigrate</code> ajoutait des colonnes sans jamais contraindre ni retirer.</td><td><a href="04-backend.html#DB-03">DB-03</a>, <a href="04-backend.html#DB-05">DB-05</a></td></tr>
+    <tr><td>Une recherche « %%%%% » balayait toute la table.</td><td>Jokers <code>LIKE</code> non échappés, même dans une requête paramétrée.</td><td><a href="04-backend.html#DB-18">DB-18</a></td></tr>
+    <tr><td>Des avis de sécurité visaient le routeur front.</td><td>Version majeure en retard ; l'un des avis ne s'appliquait pas (pas de SSR).</td><td><a href="05-securite.html#SEC-111">SEC-111</a> : consigner l'analyse en dette</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section id="donnees">
+<h2>Données et métier</h2>
+<div class="tableau large">
+<table>
+  <thead><tr><th>Symptôme</th><th>Cause</th><th>Règle</th></tr></thead>
+  <tbody>
+    <tr><td>Un prix « estimé » était présenté au client alors que l'atelier ne l'avait jamais validé.</td><td>Chiffres de peuplement écrits pour que l'écran rende quelque chose, et qui ont survécu.</td><td><a href="02-cadrage.html#CAD-09">CAD-09</a></td></tr>
+    <tr><td>Stock épuisé, 2 vendus, 10 ajoutés au back-office : le site en annonçait 8.</td><td>Le stock affiché et le stock saisi ne suivaient pas la même règle ; un formulaire qui réécrit une valeur écrase les ventes faites entre-temps.</td><td><a href="04-backend.html#DB-09">DB-09</a>, <a href="04-backend.html#DB-10">DB-10</a></td></tr>
+    <tr><td>Une combinaison déjà vendue pouvait être recréée.</td><td>Le même tissu existait sous deux références fournisseur, et l'unicité portait sur la référence.</td><td><a href="04-backend.html#DB-13">DB-13</a></td></tr>
+    <tr><td>Une pièce corrigée à la main en base restait « disponible » à tort.</td><td>Correction SQL des tissus sans recalcul des empreintes du registre d'unicité ; le redémarrage ne recalculait rien en production.</td><td><a href="01-conduite.html#CL-17">CL-17</a>, <a href="04-backend.html#DB-15">DB-15</a></td></tr>
+    <tr><td>La doublure d'une pièce passée apparaissait sous le mauvais tissu.</td><td>Deux matières aux noms presque identiques dans le système tiers ; rattachement fait par le nom.</td><td><a href="01-conduite.html#CL-26">CL-26</a></td></tr>
+    <tr><td>Deux estimations historiques ont été perdues.</td><td>Une colonne a changé de sens (estimation, puis prix convenu) sans scission.</td><td><a href="04-backend.html#DB-23">DB-23</a></td></tr>
+    <tr><td>La commande sans compte, prévue au cahier des charges, a dû être écartée.</td><td>Elle contredisait le modèle (échange authentifié avant commande) et demandait une seconde surface d'authentification.</td><td><a href="02-cadrage.html#CAD-12">CAD-12</a></td></tr>
+    <tr><td>Un ruban vendu au mètre avait un coût de 0 c/mm.</td><td>Unité trop fine pour un prix entier.</td><td><a href="02-cadrage.html#CAD-10">CAD-10</a> : choisir l'unité avec le prix, pas seulement avec la quantité</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section id="paiement">
+<h2>Paiement</h2>
+<div class="tableau large">
+<table>
+  <thead><tr><th>Symptôme</th><th>Cause</th><th>Règle</th></tr></thead>
+  <tbody>
+    <tr><td>Un prélèvement SEPA non provisionné pouvait passer pour payé.</td><td>« Paiement terminé » traité comme un encaissement, sans lire <code>payment_status</code>.</td><td><a href="05-securite.html#SEC-166">SEC-166</a></td></tr>
+    <tr><td>« Votre règlement est en cours de confirmation » restait affiché indéfiniment.</td><td>L'interface attendait un webhook qui n'arrivait pas en local, sans vérification active ni délai.</td><td><a href="05-securite.html#SEC-92">SEC-92</a>, <a href="05-securite.html#SEC-96">SEC-96</a></td></tr>
+    <tr><td>Une vente du site n'apparaissait pas dans le logiciel métier.</td><td>Envoi vers le tiers conditionné à un encaissement que rien ne confirmait encore.</td><td><a href="04-backend.html#BE-35">BE-35</a> : file transactionnelle et relance visible</td></tr>
+    <tr><td>Les frais de port ne s'ajoutaient plus au prix convenu.</td><td>Règle de calcul du montant à payer répartie entre plusieurs endroits.</td><td><a href="04-backend.html#BE-03">BE-03</a> : un seul calcul, côté serveur</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section id="interface">
+<h2>Interface</h2>
+<div class="tableau large">
+<table>
+  <thead><tr><th>Symptôme</th><th>Cause</th><th>Règle</th></tr></thead>
+  <tbody>
+    <tr><td>Sur Mac (Safari), une bande vide en haut de certaines photos.</td><td>Hauteur issue d'<code>aspect-ratio</code> non tenue pour définie par Safari ; <code>h-full</code> retombait sur la hauteur de l'image.</td><td><a href="06-frontend.html#FE-61">FE-61</a></td></tr>
+    <tr><td>Sur mobile, il fallait remonter toute la page pour passer à l'étape suivante.</td><td>Onglets d'étapes défilant avec le contenu.</td><td><a href="06-frontend.html#FE-56">FE-56</a></td></tr>
+    <tr><td>Un manteau se présentait comme « Veste confectionnée… ».</td><td>Texte écrit pour un seul type de produit.</td><td><a href="06-frontend.html#FE-80">FE-80</a></td></tr>
+    <tr><td>Une pièce en portrait était étirée en vue agrandie.</td><td>Canevas plafonné en hauteur mais en pleine largeur.</td><td><a href="06-frontend.html#FE-57">FE-57</a></td></tr>
+    <tr><td>Le rendu se rechargeait entièrement à chaque changement de tissu.</td><td>La scène était recréée à chaque rendu React.</td><td><a href="06-frontend.html#FE-34">FE-34</a></td></tr>
+    <tr><td>« Réduis le vent » : aucun changement visible.</td><td>Paramètre modifié sans mesurer son effet réel à l'écran.</td><td><a href="01-conduite.html#CL-31">CL-31</a></td></tr>
+    <tr><td>Une vue 3D jugée « horrible », retirée.</td><td>Effet coûteux construit avant d'être validé sur prototype.</td><td><a href="07-style.html#UI-33">UI-33</a>, <a href="01-conduite.html#CL-25">CL-25</a></td></tr>
+    <tr><td>Des messages de statut jugés « vieillots ».</td><td>Style de bandeau d'alerte générique, hors charte.</td><td><a href="06-frontend.html#FE-81">FE-81</a></td></tr>
+    <tr><td>Aucune pagination à l'écran : le 25ᵉ article devenait invisible.</td><td>Première page seulement, pagination remise à plus tard.</td><td><a href="04-backend.html#DB-20">DB-20</a></td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section id="outillage">
+<h2>Outillage et poste de travail</h2>
+<div class="tableau large">
+<table>
+  <thead><tr><th>Symptôme</th><th>Cause</th><th>Règle</th></tr></thead>
+  <tbody>
+    <tr><td><code>npm run lint</code>, cité dans le README, n'a jamais fonctionné.</td><td>Aucune configuration ESLint écrite au démarrage.</td><td><a href="03-initialisation.html#INIT-06">INIT-06</a></td></tr>
+    <tr><td>Quatre fichiers entièrement reformatés pour une modification d'une ligne.</td><td>Prettier lancé sans configuration commitée.</td><td><a href="03-initialisation.html#INIT-06">INIT-06</a>, <a href="01-conduite.html#CL-29">CL-29</a></td></tr>
+    <tr><td>Des images déposées par l'utilisateur écrasées par un build.</td><td>Le dossier de sortie servait aussi de dépôt.</td><td><a href="01-conduite.html#CL-28">CL-28</a></td></tr>
+    <tr><td><code>go vet</code> muet pendant vingt minutes ; « Accès refusé » sous Windows.</td><td>Compilations parallèles concurrentes et processus orphelins.</td><td><a href="01-conduite.html#CL-27">CL-27</a>, <a href="01-conduite.html#CL-30">CL-30</a></td></tr>
+    <tr><td>Le flux de journaux de l'hébergeur ne rendait jamais la main.</td><td>La commande diffuse en continu.</td><td><a href="10-deploiement.html#OPS-35">OPS-35</a></td></tr>
+    <tr><td>Deux sauvegardes non chiffrées dans un dossier synchronisé.</td><td>Sauvegarde manuelle faite avant le script.</td><td><a href="10-deploiement.html#OPS-61">OPS-61</a>, <a href="10-deploiement.html#OPS-65">OPS-65</a></td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section id="esprit">
+<h2>L'esprit de la norme, en cinq phrases</h2>
+<ol>
+  <li><strong>Le serveur décide, la base garantit, le front montre.</strong></li>
+  <li><strong>Ce qui n'est pas appliqué par le code n'est pas une règle</strong> : une durée de conservation, un quota, un invariant vivent dans un job, un middleware, une contrainte.</li>
+  <li><strong>On mesure, on ne suppose pas</strong> : une adresse IP, un en-tête, une animation, un recalcul se constatent.</li>
+  <li><strong>Chaque décision laisse une trace</strong> qui dit pourquoi, pour que la suivante ne la défasse pas par mégarde.</li>
+  <li><strong>On dit ce qu'on a vérifié, et ce qu'on n'a pas pu vérifier.</strong></li>
+</ol>
+</section>
+
+<nav class="suite" aria-label="Chapitre précédent et suivant">
+  <a href="12-modeles.html" rel="prev">← 12 · Modèles de fichiers</a>
+  <span></span>
+</nav>
+</main>
+</div>
+</body>
+</html>

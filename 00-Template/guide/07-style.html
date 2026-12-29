@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norme kdev — 07 · Style et direction artistique</title>
+<meta name="description" content="Style kdev : atelier de direction artistique mené avec l'utilisateur sur un exemple, invariants du système visuel, jetons du thème, composants de base, mouvement, et l'exemple « Brume ».">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+<nav class="sommaire" aria-label="Chapitres du guide">
+  <p>Norme kdev</p>
+  <ol>
+    <li><a href="index.html">00 · Mode d'emploi</a></li>
+    <li><a href="01-conduite.html">01 · Conduite de Claude</a></li>
+    <li><a href="02-cadrage.html">02 · Cadrage</a></li>
+    <li><a href="03-initialisation.html">03 · Initialisation du dépôt</a></li>
+    <li><a href="04-backend.html">04 · Backend et données</a></li>
+    <li><a href="05-securite.html">05 · Sécurité</a></li>
+    <li><a href="06-frontend.html">06 · Frontend</a></li>
+    <li><a href="07-style.html" aria-current="page">07 · Style et direction artistique</a></li>
+    <li><a href="08-juridique.html">08 · Juridique et RGPD</a></li>
+    <li><a href="09-qualite.html">09 · Qualité et tests</a></li>
+    <li><a href="10-deploiement.html">10 · Déploiement et exploitation</a></li>
+    <li><a href="11-mise-en-ligne.html">11 · Mise en ligne</a></li>
+    <li><a href="12-modeles.html">12 · Modèles de fichiers</a></li>
+    <li><a href="13-retours.html">13 · Retours d'expérience</a></li>
+  </ol>
+</nav>
+<main id="contenu">
+
+<header class="entete">
+  <p class="surtitre">Norme kdev · chapitre 07 · phases 0, 2 et 3</p>
+  <h1>Style et direction artistique</h1>
+  <p class="chapeau">Chaque projet a sa direction artistique (DA), choisie avec l'utilisateur à partir d'un exemple. La manière de la construire et de la tenir, elle, est la même partout : c'est la norme. L'exigence visée est celle des sites nommés aux Awwwards : typographie affirmée, mouvement soigné, aucune faute de détail.</p>
+</header>
+
+<div class="attention">
+<p><strong>Statut de ce chapitre : version de travail.</strong> L'atelier et les invariants s'appliquent dès maintenant. Les préférences visuelles propres à kdev (registre, typographies favorites, ce qui est refusé d'emblée) sont <strong>à fixer avec l'utilisateur sur un exemple</strong>. Elles compléteront la section <a href="#preferences">Préférences kdev</a>, aujourd'hui vide.</p>
+</div>
+
+<section id="atelier">
+<h2>L'atelier de direction artistique</h2>
+<div class="claude">
+<p>À mener en phase de cadrage, <strong>avant</strong> d'écrire le moindre composant. On ne choisit pas une DA en répondant à des questions abstraites : on la choisit devant des exemples concrets.</p>
+</div>
+<ol class="etapes">
+  <li><strong>Demander un à trois exemples.</strong> Un site, une maquette, une capture, un fichier HTML déposé dans <code>exemples/</code>, des photos du produit, un moodboard. Demander aussi ce qui est <em>refusé</em> (« pas d'air d'application », « rien de vieillot »).</li>
+  <li><strong>Extraire de chaque exemple</strong>, par écrit : la palette (fond, texte, accent, nuances), les typographies (titre, courant, chiffres), la grille et les marges, le rayon des angles, les ombres, la matière (grain, texture, photo), le mouvement (durées, courbes, ce qui bouge), la signature (l'élément qu'on reconnaît).</li>
+  <li><strong>Proposer deux ou trois directions</strong> sous forme de maquettes HTML autonomes (un fichier chacune, dans le dossier temporaire de session ou <code>exemples/</code>). Elles montrent toutes <strong>la même page type</strong> : un en-tête, un titre de page, une grille de trois cartes, un bouton primaire et secondaire, un champ de formulaire avec son erreur, un message de statut. Chacune est lisible en mobile (390 px) et en bureau (1440 px).</li>
+  <li><strong>Faire choisir et ajuster.</strong> L'utilisateur choisit une direction, puis on règle par petites touches (« moins de vent », « plus chaud »). Chaque réglage est <strong>mesuré</strong> (<a href="01-conduite.html#CL-31">CL-31</a>).</li>
+  <li><strong>Nommer la DA</strong> (« Brume ») et la transcrire en jetons dans <code>src/styles/theme.css</code> (<a href="#UI-01">UI-01</a>). Écrire en commentaire le registre visé et les contrastes mesurés.</li>
+  <li><strong>Consigner</strong> une AD (« La charte est un thème, pas une feuille de style ») et la palette dans le <code>README.md</code>. Les directions écartées sont notées en une ligne, pour ne pas les reproposer.</li>
+</ol>
+
+<h3>Questionnaire d'appui</h3>
+<ul>
+  <li>Trois adjectifs pour l'image voulue ? Trois adjectifs pour ce qu'on refuse ?</li>
+  <li>Quel est le métier ou la matière à évoquer (atelier, papier, laboratoire, studio) ?</li>
+  <li>Les photos : existantes, à produire, à quel ratio ? Fond uni ou mise en scène ?</li>
+  <li>Logo et couleurs imposés ? Typographies sous licence disponibles en fichiers ?</li>
+  <li>Densité : éditoriale et aérée, ou outil dense ?</li>
+  <li>Mouvement : discret, ou partie de l'identité (étoffe qui ondule, transitions de page) ?</li>
+  <li>Mode sombre : utile pour ce public ?</li>
+</ul>
+</section>
+
+<section id="invariants">
+<h2>Invariants du système visuel</h2>
+<p>Ils valent quelle que soit la DA.</p>
+
+<h3>Jetons</h3>
+<ul class="regles">
+  <li class="regle" id="UI-01" data-niveau="doit"><b>UI-01</b><span class="niv doit">Doit</span><strong>La charte est transcrite à un seul endroit</strong> : le bloc <code>@theme</code> de <code>src/styles/theme.css</code> (Tailwind v4). Chaque valeur y devient à la fois une variable CSS et une classe utilitaire. <code>bg-ecru</code> et <code>var(--color-ecru)</code> désignent la même source.</li>
+  <li class="regle" id="UI-02" data-niveau="doit"><b>UI-02</b><span class="niv doit">Doit</span><strong>Aucune couleur, taille ou durée en dur dans un composant.</strong> C'est un bug de cohérence, à corriger comme un bug.</li>
+  <li class="regle" id="UI-03" data-niveau="doit"><b>UI-03</b><span class="niv doit">Doit</span><strong>Deux niveaux de jetons</strong> : la <em>palette</em> (couleurs nommées : <code>--color-terre</code>) et les <em>rôles</em> (<code>--color-fond</code>, <code>--color-texte</code>, <code>--color-texte-doux</code>, <code>--color-bordure</code>, <code>--color-accent</code>). Les composants utilisent les rôles en priorité.</li>
+  <li class="regle" id="UI-04" data-niveau="devrait"><b>UI-04</b><span class="niv devrait">Devrait</span><strong>Déclarer les nuances dérivées</strong> (papier, encre douce, bordure à 14 %) au lieu de laisser chacun poser une opacité au jugé.</li>
+  <li class="regle" id="UI-05" data-niveau="doit"><b>UI-05</b><span class="niv doit">Doit</span><strong>Chaque couple texte/fond porte son contraste en commentaire</strong> (« écru dessus ≈ 9,5:1, WCAG AA »).</li>
+</ul>
+
+<h3>Typographie</h3>
+<ul class="regles">
+  <li class="regle" id="UI-10" data-niveau="doit"><b>UI-10</b><span class="niv doit">Doit</span><strong>Trois familles au plus</strong> : titre (affirmée), courante (lisible), et à chasse fixe pour les chiffres, références et étiquettes. Chacune a une pile de repli proche.</li>
+  <li class="regle" id="UI-11" data-niveau="doit"><b>UI-11</b><span class="niv doit">Doit</span><strong>Polices hébergées en local</strong>, jamais chargées depuis un CDN tiers (CSP et RGPD).</li>
+  <li class="regle" id="UI-12" data-niveau="doit"><b>UI-12</b><span class="niv doit">Doit</span><strong>Échelle fluide en <code>clamp()</code></strong>, du <code>xs</code> au <code>3xl</code>, réglée pour que le plus long mot du plus grand titre tienne à 360 px.</li>
+  <li class="regle" id="UI-13" data-niveau="devrait"><b>UI-13</b><span class="niv devrait">Devrait</span><strong>Titres serrés et équilibrés</strong> : interlignage proche de 1, approche légèrement négative, <code>text-wrap: balance</code>. Paragraphes en <code>text-wrap: pretty</code>, interlignage autour de 1,6.</li>
+</ul>
+
+<h3>Formes et profondeur</h3>
+<ul class="regles">
+  <li class="regle" id="UI-20" data-niveau="doit"><b>UI-20</b><span class="niv doit">Doit</span><strong>Un seul rayon pour les visuels</strong> (photos, vignettes, échantillons), un rayon « pilule » pour les boutons. Les régler au thème les change toutes ; c'est le seul moyen qu'elles restent d'accord.</li>
+  <li class="regle" id="UI-21" data-niveau="doit"><b>UI-21</b><span class="niv doit">Doit</span><strong>Une seule ombre, basse.</strong> Plusieurs niveaux d'ombre donnent un air d'application générique. Une ombre <em>interne</em> spéciale est admise si elle a un sens (échantillon « creusé » dans un carton).</li>
+  <li class="regle" id="UI-22" data-niveau="devrait"><b>UI-22</b><span class="niv devrait">Devrait</span><strong>Une matière</strong> qui empêche les aplats de se lire comme du plastique : grain très léger en surimpression (<code>pointer-events: none</code>, retiré à l'impression), texture, photo.</li>
+  <li class="regle" id="UI-23" data-niveau="devrait"><b>UI-23</b><span class="niv devrait">Devrait</span><strong>Une signature</strong> : un élément récurrent propre au projet (surpiqûre en pointillé, étiquette, cintre). Une seule, employée avec retenue.</li>
+</ul>
+
+<h3>Mouvement</h3>
+<ul class="regles">
+  <li class="regle" id="UI-30" data-niveau="doit"><b>UI-30</b><span class="niv doit">Doit</span><strong>Une courbe et une durée de référence</strong> au thème (<code>--ease-atelier: cubic-bezier(0.22, 1, 0.36, 1)</code>, <code>--transition: 240ms</code>), réduites à presque rien sous <code>prefers-reduced-motion</code>.</li>
+  <li class="regle" id="UI-31" data-niveau="devrait"><b>UI-31</b><span class="niv devrait">Devrait</span><strong>Ce qui bouge a une raison</strong> : transition de page (Framer Motion), apparition décalée des cartes (CSS, <code>--delai</code>), enfoncement d'un bouton au clic (1 px). Rien ne bouge en boucle sans que l'utilisateur l'ait voulu, sauf si c'est l'identité même (étoffe au vent), et alors avec une amplitude réglée et mesurée.</li>
+  <li class="regle" id="UI-32" data-niveau="devrait"><b>UI-32</b><span class="niv devrait">Devrait</span><strong>Un carrousel sans JavaScript</strong> quand c'est possible : défilement horizontal, accrochage, flèches et pastilles natives (<code>::scroll-button</code>, <code>::scroll-marker</code>). Sans elles, il reste une bande qui défile.</li>
+  <li class="regle" id="UI-33" data-niveau="doit"><b>UI-33</b><span class="niv doit">Doit</span><strong>Un effet visuel coûteux se valide sur prototype</strong> avant d'y investir. Si l'utilisateur le juge raté, on le retire entièrement et on consigne le refus (<a href="01-conduite.html#CL-25">CL-25</a>).</li>
+</ul>
+
+<h3>Mise en page</h3>
+<ul class="regles">
+  <li class="regle" id="UI-40" data-niveau="doit"><b>UI-40</b><span class="niv doit">Doit</span><strong>Une gouttière constante</strong> (<code>clamp(1rem, 4vw, 3rem)</code>), jamais de contenu collé au bord, même à 320 px. Une largeur maximale de contenu au thème (1280 px, 1600 px sur téléviseur).</li>
+  <li class="regle" id="UI-41" data-niveau="doit"><b>UI-41</b><span class="niv doit">Doit</span><strong>Cible tactile, largeur maximale et hauteur d'en-tête en variables</strong> (<code>--cible-tactile</code>, <code>--largeur-max</code>, <code>--hauteur-entete</code>), relevées par la requête téléviseur.</li>
+  <li class="regle" id="UI-42" data-niveau="devrait"><b>UI-42</b><span class="niv devrait">Devrait</span><strong>Ratio d'image unique par famille de cartes</strong> (4:5 par exemple), pour que les grilles s'alignent sans recadrage au cas par cas.</li>
+</ul>
+</section>
+
+<section id="composants">
+<h2>Composants de base à livrer au premier jalon</h2>
+<div class="tableau">
+<table>
+  <thead><tr><th>Composant</th><th>Niveau</th><th>Exigences</th></tr></thead>
+  <tbody>
+    <tr><td><code>Button</code></td><td>atome</td><td>Variantes <code>primaire</code>, <code>secondaire</code>, <code>discret</code> ; <code>loading</code> (désactivé + <code>aria-busy</code>) ; 44 px minimum ; <code>type="button"</code> par défaut</td></tr>
+    <tr><td><code>Photo</code></td><td>atome</td><td><code>srcset</code>/<code>sizes</code>, ratio, chargement différé, masque du cadre si l'image manque</td></tr>
+    <tr><td>Carte</td><td>molécule</td><td>Visuel au ratio fixe (absolu dans le cadre, <a href="06-frontend.html#FE-61">FE-61</a>), titre, méta ; classes partagées en constantes</td></tr>
+    <tr><td><code>EtatRequete</code></td><td>molécule</td><td>Chargement, erreur avec action, vide</td></tr>
+    <tr><td><code>Pagination</code></td><td>molécule</td><td>Accessible au clavier, état courant annoncé</td></tr>
+    <tr><td><code>Layout</code></td><td>organisme</td><td>Lien d'évitement, en-tête (hauteur publiée), <code>main</code>, pied de page avec liens juridiques</td></tr>
+    <tr><td><code>Dialogue</code></td><td>organisme</td><td><code>&lt;dialog&gt;</code> natif, focus, Échap, page figée</td></tr>
+    <tr><td><code>BandeauCookies</code></td><td>organisme</td><td>Refuser aussi visible qu'accepter, choix révocable (<a href="08-juridique.html#cookies">chapitre 08</a>)</td></tr>
+    <tr><td><code>TransitionPage</code></td><td>organisme</td><td>Transition courte, coupée en mouvement réduit</td></tr>
+  </tbody>
+</table>
+</div>
+<ul class="regles">
+  <li class="regle" id="UI-50" data-niveau="peut"><b>UI-50</b><span class="niv peut">Peut</span><strong>Une page interne de démonstration</strong> (hors production ou derrière le back-office) qui montre chaque composant dans chaque état. Elle sert de référence visuelle et de test de régression à l'œil.</li>
+</ul>
+</section>
+
+<section id="exemple-brume">
+<h2>Exemple : la DA « Brume » du projet de référence</h2>
+<p>Registre : <strong>atelier</strong>. Papier, fil, encre. Des arêtes nettes plutôt que des angles arrondis partout, un grain de papier très léger, et la surpiqûre au pointillé des planches de patronage comme signature.</p>
+<div class="nuancier large">
+  <div class="pastille"><i style="background:#819190"></i><span><b>brume</b> #819190</span></div>
+  <div class="pastille"><i style="background:#dfcdb1"></i><span><b>kraft</b> #DFCDB1</span></div>
+  <div class="pastille"><i style="background:#f2e9d8"></i><span><b>écru</b> #F2E9D8 · fond</span></div>
+  <div class="pastille"><i style="background:#faf6ec"></i><span><b>papier</b> #FAF6EC · fond clair</span></div>
+  <div class="pastille"><i style="background:#7a4a28"></i><span><b>terre</b> #7A4A28 · accent</span></div>
+  <div class="pastille"><i style="background:#2b1018"></i><span><b>encre</b> #2B1018 · texte</span></div>
+  <div class="pastille"><i style="background:#6b5259"></i><span><b>encre douce</b> #6B5259</span></div>
+  <div class="pastille"><i style="background:#1f3a5f"></i><span><b>prusse</b> #1F3A5F · bandeaux</span></div>
+  <div class="pastille"><i style="background:#2f6b45"></i><span><b>sapin</b> #2F6B45</span></div>
+</div>
+<div class="tableau">
+<table>
+  <thead><tr><th>Élément</th><th>Choix</th><th>Raison</th></tr></thead>
+  <tbody>
+    <tr><td>Titres</td><td>Bricolage Grotesque, graisse 800, approche −0,025 em</td><td>Audacieuse sans être froide</td></tr>
+    <tr><td>Courant</td><td>Work Sans</td><td>Lisible en petit corps</td></tr>
+    <tr><td>Chasse fixe</td><td>DM Mono</td><td>Références, métrages, étiquettes</td></tr>
+    <tr><td>Rayon des visuels</td><td>0,5 rem</td><td>Au-delà, une photo prend l'air d'une icône d'application</td></tr>
+    <tr><td>Ombre</td><td>Une seule, très basse (« une pièce posée sur une table »)</td><td>Rien ne flotte</td></tr>
+    <tr><td>Matière</td><td>Bruit fractal SVG en <code>multiply</code>, opacité 0,32</td><td>L'écru ne se lit pas comme du plastique</td></tr>
+    <tr><td>Bandeau de titre</td><td>Toile de Jouy floutée sous un voile bleu de Prusse</td><td>Texte crème lisible (≈ 9,5:1), motif deviné à droite</td></tr>
+    <tr><td>Mouvement</td><td>Courbe <code>0.22, 1, 0.36, 1</code> ; étoffe WebGL au vent léger ; apparition des cartes en CSS</td><td>Le tissu est le sujet : il bouge, l'interface non</td></tr>
+  </tbody>
+</table>
+</div>
+<pre><code>@theme {
+  /* Palette */
+  --color-ecru: #f2e9d8;   --color-terre: #7a4a28;   --color-encre: #2b1018;
+  /* Rôles : ce que les composants emploient */
+  --color-fond: var(--color-ecru);
+  --color-texte: var(--color-encre);
+  --color-accent: var(--color-terre);
+  --color-bordure: --alpha(var(--color-encre) / 14%);
+  /* Typographies, échelle fluide, rayon unique, ombre unique, courbe */
+  --font-titre: 'Bricolage Grotesque', 'Arial Black', system-ui, sans-serif;
+  --text-base: clamp(0.95rem, 0.9rem + 0.25vw, 1.1rem);
+  --radius-image: 0.5rem;
+  --shadow-pose: 0 1px 2px --alpha(var(--color-encre) / 6%),
+                 0 12px 28px -18px --alpha(var(--color-encre) / 40%);
+  --ease-atelier: cubic-bezier(0.22, 1, 0.36, 1);
+}
+:root { --cible-tactile: 44px; --largeur-max: 1280px; }
+@media (min-width: 1920px) { :root { --text-base: 1.25rem; --cible-tactile: 56px; --largeur-max: 1600px; } }</code></pre>
+</section>
+
+<section id="preferences">
+<h2>Préférences kdev</h2>
+<div class="claude">
+<p>Section à remplir avec l'utilisateur, sur un exemple. Y consigner ce qui vaut pour <strong>tous</strong> les projets kdev, au-delà d'une DA particulière. Par exemple : registres appréciés, registres refusés, typographies favorites, densité, place du mouvement, mode sombre par défaut ou non, manière d'écrire les messages de statut.</p>
+<p>Ce qui est déjà connu de l'expérience :</p>
+<ul>
+  <li>Les messages de statut au style daté (bandeau gris, ton administratif) sont refusés : un statut est moderne, intégré à la page, dans la charte.</li>
+  <li>Une vue 3D obtenue par « gonflage » d'un dessin 2D a été jugée inacceptable : pas d'effet 3D approximatif.</li>
+  <li>Le réalisme d'une matière (un tissu qui ondule comme du coton) est apprécié quand il est fidèle à l'exemple fourni et qu'il ne recharge pas à chaque changement.</li>
+</ul>
+</div>
+</section>
+
+<nav class="suite" aria-label="Chapitre précédent et suivant">
+  <a href="06-frontend.html" rel="prev">← 06 · Frontend</a>
+  <a href="08-juridique.html" rel="next">08 · Juridique et RGPD →</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

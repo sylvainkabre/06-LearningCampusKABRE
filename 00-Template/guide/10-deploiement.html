@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norme kdev — 10 · Déploiement et exploitation</title>
+<meta name="description" content="Déploiement kdev : environnements, topologie à un domaine, Docker distroless, Caddy, Railway, stockage persistant, sauvegardes, journaux, opérations sur les données de production, incidents.">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+<nav class="sommaire" aria-label="Chapitres du guide">
+  <p>Norme kdev</p>
+  <ol>
+    <li><a href="index.html">00 · Mode d'emploi</a></li>
+    <li><a href="01-conduite.html">01 · Conduite de Claude</a></li>
+    <li><a href="02-cadrage.html">02 · Cadrage</a></li>
+    <li><a href="03-initialisation.html">03 · Initialisation du dépôt</a></li>
+    <li><a href="04-backend.html">04 · Backend et données</a></li>
+    <li><a href="05-securite.html">05 · Sécurité</a></li>
+    <li><a href="06-frontend.html">06 · Frontend</a></li>
+    <li><a href="07-style.html">07 · Style et direction artistique</a></li>
+    <li><a href="08-juridique.html">08 · Juridique et RGPD</a></li>
+    <li><a href="09-qualite.html">09 · Qualité et tests</a></li>
+    <li><a href="10-deploiement.html" aria-current="page">10 · Déploiement et exploitation</a></li>
+    <li><a href="11-mise-en-ligne.html">11 · Mise en ligne</a></li>
+    <li><a href="12-modeles.html">12 · Modèles de fichiers</a></li>
+    <li><a href="13-retours.html">13 · Retours d'expérience</a></li>
+  </ol>
+</nav>
+<main id="contenu">
+
+<header class="entete">
+  <p class="surtitre">Norme kdev · chapitre 10 · phases 2, 5 et 6</p>
+  <h1>Déploiement et exploitation</h1>
+  <p class="chapeau">Comment l'application tourne en production, et comment on la garde en vie. La plupart des incidents du projet de référence se sont produits ici : volume absent, adresse IP mal lue, données dérivées non recalculées.</p>
+</header>
+
+<section id="environnements">
+<h2>Environnements</h2>
+<ul class="regles">
+  <li class="regle" id="OPS-01" data-niveau="doit"><b>OPS-01</b><span class="niv doit">Doit</span><strong>Trois environnements</strong> : développement (local), préproduction (identique à la production, données factices), production. Chacun a ses propres secrets, sa propre base et ses propres clés de prestataires (mode test de Stripe hors production).</li>
+  <li class="regle" id="OPS-02" data-niveau="doit"><b>OPS-02</b><span class="niv doit">Doit</span><strong>La recette se fait en préproduction</strong>, avec une restauration de sauvegarde testée de bout en bout avant la première mise en ligne.</li>
+  <li class="regle" id="OPS-03" data-niveau="doit"><b>OPS-03</b><span class="niv doit">Doit</span><strong>Région européenne</strong> pour l'hébergement et la base.</li>
+</ul>
+</section>
+
+<section id="topologie">
+<h2>Topologie : un seul domaine</h2>
+<pre><code>Navigateur ──HTTPS──▶ [ service « site » : Caddy ]  domaine public
+                         ├─ /            build React (fichiers statiques)
+                         └─ /api/*, /media/*, /health ──réseau privé──▶ [ service « api » : Go ]
+                                                                         └─ volume /data/media
+                                                                         └─ PostgreSQL (réseau privé)</code></pre>
+<ul class="regles">
+  <li class="regle" id="OPS-10" data-niveau="doit"><b>OPS-10</b><span class="niv doit">Doit</span><strong>Le navigateur ne parle qu'à un domaine.</strong> Le serveur de pages relaie l'API par le réseau privé. Le cookie de session reste same-site, et il n'y a pas de CORS à ouvrir.</li>
+  <li class="regle" id="OPS-11" data-niveau="doit"><b>OPS-11</b><span class="niv doit">Doit</span><strong>L'API et la base n'ont pas de domaine public.</strong> La base n'est joignable que par le réseau privé.</li>
+  <li class="regle" id="OPS-12" data-niveau="doit"><b>OPS-12</b><span class="niv doit">Doit</span><strong>Le serveur de pages pose les en-têtes de sécurité</strong> (<a href="05-securite.html#en-tetes">chapitre 05</a>), le cache immuable sur <code>/assets/*</code>, <code>no-cache</code> sur le reste, et le repli <code>try_files {path} /index.html</code>.</li>
+  <li class="regle" id="OPS-13" data-niveau="doit"><b>OPS-13</b><span class="niv doit">Doit</span><strong>Une seule adresse IP transmise à l'API</strong>, établie par le serveur de pages à partir de l'en-tête fiable de l'hébergeur et seulement depuis un proxy de confiance (<a href="05-securite.html#SEC-42">SEC-42</a>).</li>
+</ul>
+<pre><code>{
+  admin off
+  auto_https off                       # TLS terminé par l'hébergeur
+  servers {
+    trusted_proxies static private_ranges 100.0.0.0/8
+    client_ip_headers X-Real-IP        # Railway : seul en-tête fiable
+  }
+}
+:{$PORT:8080} {
+  encode zstd gzip
+  @backend path /api/* /media/* /health
+  handle @backend {
+    reverse_proxy {$BACKEND_URL} { header_up X-Forwarded-For {client_ip} }
+  }
+  handle {
+    root * /srv
+    header { Content-Security-Policy "…"  X-Content-Type-Options nosniff  … -Server }
+    @hache path /assets/*
+    header @hache Cache-Control "public, max-age=31536000, immutable"
+    @frais not path /assets/*
+    header @frais Cache-Control "no-cache"
+    try_files {path} /index.html
+    file_server
+  }
+}</code></pre>
+</section>
+
+<section id="docker">
+<h2>Images Docker</h2>
+<ul class="regles">
+  <li class="regle" id="OPS-20" data-niveau="doit"><b>OPS-20</b><span class="niv doit">Doit</span><strong>Construction en plusieurs étapes</strong> : dépendances copiées d'abord (cache), puis le code.</li>
+  <li class="regle" id="OPS-21" data-niveau="doit"><b>OPS-21</b><span class="niv doit">Doit</span><strong>API : binaire statique</strong> (<code>CGO_ENABLED=0</code>, <code>-trimpath</code>, <code>-ldflags="-s -w -X main.version=…"</code>) dans une image <strong>distroless non root</strong> (<code>gcr.io/distroless/static-debian12:nonroot</code>). Ni shell, ni gestionnaire de paquets, ni outil réseau.</li>
+  <li class="regle" id="OPS-22" data-niveau="doit"><b>OPS-22</b><span class="niv doit">Doit</span><strong>Versions d'images exactes</strong> (<code>golang:1.26.10-alpine</code>, <code>caddy:2.11.7-alpine</code>, <code>node:22-alpine</code>), mises à jour volontairement. Les correctifs de sécurité de la bibliothèque standard arrivent par les versions mineures.</li>
+  <li class="regle" id="OPS-23" data-niveau="doit"><b>OPS-23</b><span class="niv doit">Doit</span><strong>Les dossiers d'écriture sont préparés au build</strong>, avec le bon propriétaire : l'image finale n'a pas de shell pour les créer.</li>
+  <li class="regle" id="OPS-24" data-niveau="devrait"><b>OPS-24</b><span class="niv devrait">Devrait</span><strong>Tags de compilation qui coupent le chargement dynamique de code</strong> quand une bibliothèque le propose (<code>dlopen</code>), puisque l'image n'a rien à charger.</li>
+  <li class="regle" id="OPS-25" data-niveau="doit"><b>OPS-25</b><span class="niv doit">Doit</span><strong>Front : build Node, puis image Caddy</strong> qui ne contient que <code>dist/</code> et le <code>Caddyfile</code>. Les <code>VITE_*</code> sont des arguments de build, et uniquement des identifiants publics.</li>
+</ul>
+</section>
+
+<section id="hebergeur">
+<h2>Particularités de l'hébergeur (Railway)</h2>
+<ul class="regles">
+  <li class="regle" id="OPS-30" data-niveau="doit"><b>OPS-30</b><span class="niv doit">Doit</span><strong>Volume persistant attaché</strong> à l'API sur le chemin des médias (<code>/data/media</code>). L'API compare ce chemin au volume déclaré (<code>RAILWAY_VOLUME_MOUNT_PATH</code>), et refuse les envois s'il n'y en a pas.</li>
+  <li class="regle" id="OPS-31" data-niveau="doit"><b>OPS-31</b><span class="niv doit">Doit</span><strong><code>RAILWAY_RUN_UID=0</code></strong> quand le volume est monté au nom de root et que l'image tourne sous un utilisateur non privilégié qui ne pourrait pas y écrire.</li>
+  <li class="regle" id="OPS-32" data-niveau="doit"><b>OPS-32</b><span class="niv doit">Doit</span><strong>Pas d'instruction <code>VOLUME</code> dans le Dockerfile</strong> : Railway la refuse. Le volume se déclare dans l'interface.</li>
+  <li class="regle" id="OPS-33" data-niveau="doit"><b>OPS-33</b><span class="niv doit">Doit</span><strong><code>X-Real-IP</code>, pas <code>X-Forwarded-For</code></strong> (<a href="05-securite.html#SEC-42">SEC-42</a>).</li>
+  <li class="regle" id="OPS-34" data-niveau="devrait"><b>OPS-34</b><span class="niv devrait">Devrait</span><strong>Variables lues par la CLI en JSON et passées par un tube</strong> (<code>railway variables -s &lt;service&gt; --json | node …</code>), jamais affichées (<a href="01-conduite.html#CL-10">CL-10</a>).</li>
+  <li class="regle" id="OPS-35" data-niveau="devrait"><b>OPS-35</b><span class="niv devrait">Devrait</span><strong>Journaux lus en fichier, avec un délai</strong> : <code>railway logs</code> diffuse en continu. Le borner (<code>timeout</code>) et l'écrire dans un fichier temporaire.</li>
+  <li class="regle" id="OPS-36" data-niveau="devrait"><b>OPS-36</b><span class="niv devrait">Devrait</span><strong>Après un déploiement, vérifier <code>/health</code></strong> : <code>"media": "ok"</code>, version attendue, migrations appliquées (journal « schéma à jour, version N »). Si le compteur de démarrages du volume repart à 1, le volume ne garde rien.</li>
+  <li class="regle" id="OPS-37" data-niveau="doit"><b>OPS-37</b><span class="niv doit">Doit</span><strong>Aucun accès public à la base laissé ouvert.</strong> Un proxy TCP ouvert pour un peuplement ou un import se referme aussitôt après, et l'audit le vérifie.</li>
+  <li class="regle" id="OPS-38" data-niveau="doit"><b>OPS-38</b><span class="niv doit">Doit</span><strong>Variables de production relues avant l'ouverture</strong> : <code>APP_ENV=production</code>, cookie <code>Secure</code>, <code>COOKIE_DOMAIN</code> vide, segment du back-office personnalisé, clés de production du paiement, secrets propres à la production (jamais ceux du développement).</li>
+</ul>
+</section>
+
+<section id="migrations-prod">
+<h2>Migrations en production</h2>
+<ul class="regles">
+  <li class="regle" id="OPS-40" data-niveau="doit"><b>OPS-40</b><span class="niv doit">Doit</span><strong>Les migrations se jouent au démarrage</strong>, sous verrou consultatif. Une migration qui échoue empêche le démarrage : l'ancienne version reste en service.</li>
+  <li class="regle" id="OPS-41" data-niveau="doit"><b>OPS-41</b><span class="niv doit">Doit</span><strong>Migrations compatibles avec la version précédente</strong> quand c'est possible : ajouter une colonne nullable, puis la remplir, puis la contraindre dans une migration suivante. Jamais de renommage destructif en une seule étape.</li>
+  <li class="regle" id="OPS-42" data-niveau="doit"><b>OPS-42</b><span class="niv doit">Doit</span><strong>Pas de recalcul lourd caché au démarrage.</strong> Un recalcul de données dérivées est une commande ou un SQL documenté, lancé volontairement (<a href="04-backend.html#DB-15">DB-15</a>, <a href="01-conduite.html#CL-17">CL-17</a>).</li>
+  <li class="regle" id="OPS-43" data-niveau="doit"><b>OPS-43</b><span class="niv doit">Doit</span><strong>Annoncer à l'utilisateur les migrations qu'un push va jouer en production</strong>, et proposer de lire les journaux après le déploiement.</li>
+</ul>
+</section>
+
+<section id="donnees-prod">
+<h2>Opérations sur les données de production</h2>
+<ul class="regles">
+  <li class="regle" id="OPS-50" data-niveau="doit"><b>OPS-50</b><span class="niv doit">Doit</span><strong>Protocole en quatre temps</strong> de <a href="01-conduite.html#CL-15">CL-15</a> : aperçu, compte attendu, écriture en transaction, contrôle. Claude rédige, l'utilisateur exécute.</li>
+  <li class="regle" id="OPS-51" data-niveau="doit"><b>OPS-51</b><span class="niv doit">Doit</span><strong>SQL validé d'abord sur la base de développement</strong>, dans une transaction annulée.</li>
+  <li class="regle" id="OPS-52" data-niveau="doit"><b>OPS-52</b><span class="niv doit">Doit</span><strong>Recalcul des données dérivées</strong> dans la foulée d'une correction : empreintes, registres, compteurs.</li>
+  <li class="regle" id="OPS-53" data-niveau="devrait"><b>OPS-53</b><span class="niv devrait">Devrait</span><strong>Toute opération répétée devient un outil</strong> : une commande <code>cmd/</code> avec un mode <code>-simulation</code> par défaut, ou une action du back-office journalisée.</li>
+  <li class="regle" id="OPS-54" data-niveau="doit"><b>OPS-54</b><span class="niv doit">Doit</span><strong>Lire une base tierce par son API</strong> plutôt que par un accès direct à sa base, quand elle en a une. Une clé de lecture suffit, et elle ne s'affiche pas.</li>
+</ul>
+</section>
+
+<section id="sauvegardes">
+<h2>Sauvegardes et restauration</h2>
+<ul class="regles">
+  <li class="regle" id="OPS-60" data-niveau="doit"><b>OPS-60</b><span class="niv doit">Doit</span><strong>Sauvegardes chiffrées</strong> (<code>pg_dump --format=custom | gpg --encrypt</code>), dont la clé privée n'est <strong>pas</strong> sur le serveur de production.</li>
+  <li class="regle" id="OPS-61" data-niveau="doit"><b>OPS-61</b><span class="niv doit">Doit</span><strong>Hors de tout dossier synchronisé</strong> (OneDrive, Dropbox, iCloud, Google Drive) : la cible <code>make sauvegarde</code> refuse ces chemins.</li>
+  <li class="regle" id="OPS-62" data-niveau="doit"><b>OPS-62</b><span class="niv doit">Doit</span><strong>Rotation de 30 jours</strong>, alignée sur la promesse d'effacement de la politique de confidentialité.</li>
+  <li class="regle" id="OPS-63" data-niveau="doit"><b>OPS-63</b><span class="niv doit">Doit</span><strong>Restauration testée</strong> avant la mise en ligne, puis périodiquement (<code>make restauration</code> vers une base de test). Une sauvegarde jamais restaurée n'est pas une sauvegarde.</li>
+  <li class="regle" id="OPS-64" data-niveau="doit"><b>OPS-64</b><span class="niv doit">Doit</span><strong>Les médias se sauvegardent aussi</strong> (volume), pas seulement la base.</li>
+  <li class="regle" id="OPS-65" data-niveau="doit"><b>OPS-65</b><span class="niv doit">Doit</span><strong>Aucune sauvegarde en clair</strong> dans le dépôt ni dans un dossier synchronisé. Une sauvegarde trouvée en clair est chiffrée ou supprimée.</li>
+</ul>
+</section>
+
+<section id="surveillance">
+<h2>Surveillance et incidents</h2>
+<ul class="regles">
+  <li class="regle" id="OPS-70" data-niveau="doit"><b>OPS-70</b><span class="niv doit">Doit</span><strong>Chaque réponse porte un <code>X-Request-ID</code></strong>, repris dans les journaux et dans le corps des erreurs.</li>
+  <li class="regle" id="OPS-71" data-niveau="doit"><b>OPS-71</b><span class="niv doit">Doit</span><strong>Le démarrage dit ce qui ne va pas</strong> : stockage non persistant, fichiers cités sans fichier sur le disque, intégration éteinte faute de clé.</li>
+  <li class="regle" id="OPS-72" data-niveau="devrait"><b>OPS-72</b><span class="niv devrait">Devrait</span><strong>Rétention des journaux fixée chez l'hébergeur</strong> (30 jours).</li>
+  <li class="regle" id="OPS-73" data-niveau="doit"><b>OPS-73</b><span class="niv doit">Doit</span><strong>Incident de données personnelles</strong> : procédure de violation (<a href="08-juridique.html#securite-rgpd">chapitre 08</a>). Secrets tournés, sessions révoquées si besoin, incident inscrit au registre.</li>
+  <li class="regle" id="OPS-74" data-niveau="devrait"><b>OPS-74</b><span class="niv devrait">Devrait</span><strong>Un signalement intégré</strong> (bulle « un bug, une idée ») permet aux utilisateurs de remonter un problème avec son contexte (page, navigateur), sans donnée sensible.</li>
+</ul>
+</section>
+
+<section id="continu">
+<h2>Entretien continu</h2>
+<ul class="regles">
+  <li class="regle" id="OPS-80" data-niveau="doit"><b>OPS-80</b><span class="niv doit">Doit</span><strong>À chaque itération</strong> : audits de dépendances, chaîne d'outils à jour, dette relue.</li>
+  <li class="regle" id="OPS-81" data-niveau="devrait"><b>OPS-81</b><span class="niv devrait">Devrait</span><strong>Chaque trimestre</strong> : audit de sécurité léger, revue des durées de conservation effectivement appliquées, test de restauration, revue des sous-traitants.</li>
+  <li class="regle" id="OPS-82" data-niveau="devrait"><b>OPS-82</b><span class="niv devrait">Devrait</span><strong>Chaque année</strong> : audit RGPD, relecture des CGV et de la politique, vérification des textes cités au <a href="08-juridique.html">chapitre 08</a>.</li>
+</ul>
+</section>
+
+<nav class="suite" aria-label="Chapitre précédent et suivant">
+  <a href="09-qualite.html" rel="prev">← 09 · Qualité et tests</a>
+  <a href="11-mise-en-ligne.html" rel="next">11 · Mise en ligne →</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

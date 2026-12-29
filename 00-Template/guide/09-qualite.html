@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norme kdev — 09 · Qualité et tests</title>
+<meta name="description" content="Qualité kdev : tests backend et frontend, vérifications avant commit, audits de dépendances, vérification visuelle, définition de « terminé ».">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+<nav class="sommaire" aria-label="Chapitres du guide">
+  <p>Norme kdev</p>
+  <ol>
+    <li><a href="index.html">00 · Mode d'emploi</a></li>
+    <li><a href="01-conduite.html">01 · Conduite de Claude</a></li>
+    <li><a href="02-cadrage.html">02 · Cadrage</a></li>
+    <li><a href="03-initialisation.html">03 · Initialisation du dépôt</a></li>
+    <li><a href="04-backend.html">04 · Backend et données</a></li>
+    <li><a href="05-securite.html">05 · Sécurité</a></li>
+    <li><a href="06-frontend.html">06 · Frontend</a></li>
+    <li><a href="07-style.html">07 · Style et direction artistique</a></li>
+    <li><a href="08-juridique.html">08 · Juridique et RGPD</a></li>
+    <li><a href="09-qualite.html" aria-current="page">09 · Qualité et tests</a></li>
+    <li><a href="10-deploiement.html">10 · Déploiement et exploitation</a></li>
+    <li><a href="11-mise-en-ligne.html">11 · Mise en ligne</a></li>
+    <li><a href="12-modeles.html">12 · Modèles de fichiers</a></li>
+    <li><a href="13-retours.html">13 · Retours d'expérience</a></li>
+  </ol>
+</nav>
+<main id="contenu">
+
+<header class="entete">
+  <p class="surtitre">Norme kdev · chapitre 09 · phases 2 à 6</p>
+  <h1>Qualité et tests</h1>
+  <p class="chapeau">Une livraison est terminée quand elle est vérifiée, pas quand elle est écrite. Ce chapitre dit quoi vérifier, avec quelle commande, et ce que veut dire « terminé ».</p>
+</header>
+
+<section id="backend">
+<h2>Tests backend</h2>
+<ul class="regles">
+  <li class="regle" id="QA-01" data-niveau="doit"><b>QA-01</b><span class="niv doit">Doit</span><strong><code>go test ./... -race -count=1</code></strong>, avec les mêmes tags de compilation qu'en production : les tests exercent le code qui tourne vraiment.</li>
+  <li class="regle" id="QA-02" data-niveau="doit"><b>QA-02</b><span class="niv doit">Doit</span><strong>Les primitives de sécurité sont testées</strong> : hachage et vérification, JWT (dont <code>alg:none</code>, mauvais émetteur, jeton expiré), CSRF, codes à usage unique, TOTP, nettoyage du texte, détection de format de fichier.</li>
+  <li class="regle" id="QA-03" data-niveau="doit"><b>QA-03</b><span class="niv doit">Doit</span><strong>Les règles d'exposition sont testées sur le JSON sérialisé</strong> : un test échoue si un champ interne (stock, coût, hash) apparaît dans une réponse publique.</li>
+  <li class="regle" id="QA-04" data-niveau="doit"><b>QA-04</b><span class="niv doit">Doit</span><strong>Les handlers sont testés par <code>httptest</code></strong> sur leurs cas d'échec autant que sur leurs réussites : 401, 404 sur la ressource d'un autre (IDOR), 409, 422, 429.</li>
+  <li class="regle" id="QA-05" data-niveau="devrait"><b>QA-05</b><span class="niv devrait">Devrait</span><strong>Tests d'intégration sur une vraie base PostgreSQL</strong> pour ce qui repose sur elle (contraintes, index partiels, <code>FOR UPDATE</code>, migrations). Sans base disponible, le test est sauté avec un message ; il n'échoue pas.</li>
+  <li class="regle" id="QA-06" data-niveau="devrait"><b>QA-06</b><span class="niv devrait">Devrait</span><strong>Tests en table</strong> (<code>[]struct{ nom, entrée, attendu }</code>) pour les fonctions de calcul et de validation.</li>
+  <li class="regle" id="QA-07" data-niveau="doit"><b>QA-07</b><span class="niv doit">Doit</span><strong>Un bug corrigé reçoit le test qui l'aurait attrapé.</strong></li>
+</ul>
+</section>
+
+<section id="frontend">
+<h2>Tests frontend</h2>
+<ul class="regles">
+  <li class="regle" id="QA-10" data-niveau="doit"><b>QA-10</b><span class="niv doit">Doit</span><strong>Toute fonction de <code>lib/</code> a ses tests Vitest</strong> : formatage, calculs d'affichage, accords grammaticaux, géométrie, règles d'interface.</li>
+  <li class="regle" id="QA-11" data-niveau="devrait"><b>QA-11</b><span class="niv devrait">Devrait</span><strong>Un test transversal vérifie les pages</strong> : chaque route déclarée a un titre et une description, et aucune page privée n'est indexable.</li>
+  <li class="regle" id="QA-12" data-niveau="peut"><b>QA-12</b><span class="niv peut">Peut</span><strong>Tests de composants</strong> là où un composant porte de la logique (état de chargement, désactivation pendant l'envoi). Pas d'instantanés qui figent le balisage sans rien vérifier.</li>
+</ul>
+</section>
+
+<section id="avant-commit">
+<h2>Vérifications avant commit</h2>
+<div class="tableau">
+<table>
+  <thead><tr><th>Côté</th><th>Commande</th><th>Attendu</th></tr></thead>
+  <tbody>
+    <tr><td>Front</td><td><code>npm run typecheck</code></td><td>Aucune erreur</td></tr>
+    <tr><td>Front</td><td><code>npm test</code></td><td>Tous les tests passent (nombre cité dans le compte rendu)</td></tr>
+    <tr><td>Front</td><td><code>npm run lint</code></td><td>Zéro avertissement</td></tr>
+    <tr><td>Front</td><td><code>npm run build</code> <em>(vers un dossier temporaire si <code>dist/</code> est un dépôt de l'utilisateur)</em></td><td>Build sans erreur</td></tr>
+    <tr><td>Back</td><td><code>go build ./...</code></td><td>Compile</td></tr>
+    <tr><td>Back</td><td><code>go vet ./...</code> (borné par <code>timeout</code>)</td><td>Aucun constat</td></tr>
+    <tr><td>Back</td><td><code>make test</code></td><td>Tous les paquets <code>ok</code></td></tr>
+    <tr><td>API</td><td><code>make swagger</code> si un endpoint a changé</td><td>Fichiers régénérés et inclus</td></tr>
+    <tr><td>Dépendances</td><td><code>make audit</code>, <code>npm run audit</code> (à chaque itération)</td><td>Zéro vulnérabilité appelée</td></tr>
+    <tr><td>Migrations</td><td>Démarrage local sur une base existante</td><td>Migration appliquée une fois, pas de colonne sans migration signalée</td></tr>
+  </tbody>
+</table>
+</div>
+<ul class="regles">
+  <li class="regle" id="QA-20" data-niveau="doit"><b>QA-20</b><span class="niv doit">Doit</span><strong>Un échec ne se commite pas.</strong> Il se signale avec sa sortie, se corrige, puis la vérification est relancée.</li>
+  <li class="regle" id="QA-21" data-niveau="doit"><b>QA-21</b><span class="niv doit">Doit</span><strong>Le compte rendu cite ce qui a été lancé et son résultat</strong> (« vitest 150/150, go test ok »), sans arrondir un échec en réussite.</li>
+</ul>
+</section>
+
+<section id="visuel">
+<h2>Vérification visuelle</h2>
+<ul class="regles">
+  <li class="regle" id="QA-30" data-niveau="doit"><b>QA-30</b><span class="niv doit">Doit</span><strong>Toute modification d'interface est regardée</strong> dans un vrai navigateur (Chrome sans interface, par le protocole DevTools) au moins à 390 et 1440 px. Ajouter 320 px et 1920 px si la mise en page est touchée.</li>
+  <li class="regle" id="QA-31" data-niveau="doit"><b>QA-31</b><span class="niv doit">Doit</span><strong>Mesurer plutôt que regarder</strong> quand c'est possible : taille d'un élément par rapport à son cadre, contraste, débordement horizontal (<code>scrollWidth &gt; clientWidth</code>), amplitude d'une animation.</li>
+  <li class="regle" id="QA-32" data-niveau="doit"><b>QA-32</b><span class="niv doit">Doit</span><strong>Ce que Claude ne peut pas tester est dit</strong> (Safari, appareil réel, impression, lecteur d'écran) et ajouté à la liste de l'utilisateur.</li>
+  <li class="regle" id="QA-33" data-niveau="devrait"><b>QA-33</b><span class="niv devrait">Devrait</span><strong>Parcours au clavier</strong> sur tout nouvel écran interactif : tout est atteignable, le focus est visible, Échap ferme.</li>
+</ul>
+</section>
+
+<section id="termine">
+<h2>Définition de « terminé »</h2>
+<p>Une fonctionnalité est terminée quand chaque ligne ci-dessous est vraie.</p>
+<ul class="controle">
+  <li>Migration SQL ajoutée (jamais une migration existante modifiée), avec ses contraintes.</li>
+  <li>Modèle avec hooks de validation ; handler avec validation, DTO et codes d'erreur ; route avec garde de rôle et quota.</li>
+  <li>Annotations Swagger écrites, Swagger régénéré.</li>
+  <li>Tests backend (cas nominal et cas d'échec, IDOR compris) et tests <code>lib/</code> côté front.</li>
+  <li>Écran responsive (320 à 1920 px et plus), accessible au clavier, dans la charte (aucune valeur en dur), avec ses trois états (chargement, erreur, vide).</li>
+  <li>Audit flash relu (<a href="01-conduite.html#audit-flash">chapitre 01</a>).</li>
+  <li>Registre des traitements, politique et job de conservation à jour si une donnée personnelle est concernée.</li>
+  <li>Entrée de journal datée ; AD si une décision a été prise ; README Sécurité à jour si la surface a changé ; dette inscrite pour tout compromis.</li>
+  <li>Vérifications avant commit passées ; ce qui reste à tester par l'utilisateur est listé.</li>
+</ul>
+</section>
+
+<nav class="suite" aria-label="Chapitre précédent et suivant">
+  <a href="08-juridique.html" rel="prev">← 08 · Juridique et RGPD</a>
+  <a href="10-deploiement.html" rel="next">10 · Déploiement et exploitation →</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

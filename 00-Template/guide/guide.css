@@ -1,0 +1,544 @@
+/*
+ * Norme kdev — feuille de style du guide.
+ *
+ * Sobre et lisible avant tout : ce guide est lu par des instances de Claude
+ * (qui ne voient que le HTML) et par des humains (qui voient ce rendu).
+ * Le sens est porté par le balisage — identifiants de règles, attributs
+ * data-niveau, listes de contrôle — jamais par la seule couleur.
+ */
+
+:root {
+  --fond: #f6f4ef;
+  --surface: #ffffff;
+  --surface-2: #efece5;
+  --texte: #1c1a17;
+  --doux: #645e55;
+  --bordure: #dfd9ce;
+  --accent: #1f3a5f;
+  --accent-doux: #e4ebf4;
+  --doit: #9b1c1c;
+  --doit-fond: #fbe9e9;
+  --devrait: #8a5a00;
+  --devrait-fond: #fbf1d8;
+  --peut: #2d6a3e;
+  --peut-fond: #e3f2e7;
+  --code: #efece5;
+  --rayon: 8px;
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, 'DM Mono', monospace;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --largeur-texte: 74ch;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #141311;
+    --surface: #1c1a17;
+    --surface-2: #26231f;
+    --texte: #ece8e1;
+    --doux: #a59e92;
+    --bordure: #35312b;
+    --accent: #9ec0ea;
+    --accent-doux: #1a2738;
+    --doit: #f3a0a0;
+    --doit-fond: #3a1818;
+    --devrait: #ecc96a;
+    --devrait-fond: #352b12;
+    --peut: #8fd3a2;
+    --peut-fond: #15301d;
+    --code: #26231f;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 1rem;
+}
+
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--texte);
+  font: clamp(15px, 0.9rem + 0.2vw, 17px) / 1.62 var(--sans);
+}
+
+/* ── Mise en page : sommaire latéral au-delà de 960 px ─────────────── */
+.page {
+  display: grid;
+  grid-template-columns: 1fr;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+@media (min-width: 960px) {
+  .page {
+    grid-template-columns: 17rem 1fr;
+  }
+}
+
+.sommaire {
+  padding: 1rem;
+  border-bottom: 1px solid var(--bordure);
+  font-size: 0.9rem;
+}
+
+.sommaire p {
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  color: var(--doux);
+}
+
+.sommaire ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.sommaire a {
+  display: block;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.sommaire a:hover {
+  background: var(--surface-2);
+}
+
+.sommaire a[aria-current='page'] {
+  background: var(--accent-doux);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (min-width: 960px) {
+  .sommaire {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    overflow-y: auto;
+    border-bottom: 0;
+    border-right: 1px solid var(--bordure);
+    padding: 2rem 1rem;
+  }
+  .sommaire a {
+    min-height: 0;
+  }
+}
+
+main {
+  padding: 2rem clamp(1rem, 4vw, 3.5rem) 5rem;
+  min-width: 0;
+}
+
+main > * {
+  max-width: var(--largeur-texte);
+}
+
+main > .large,
+main > table,
+main > .tableau {
+  max-width: 100%;
+}
+
+/* ── En-tête de chapitre ───────────────────────────────────────────── */
+.entete {
+  border-bottom: 1px solid var(--bordure);
+  padding-bottom: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.surtitre {
+  margin: 0 0 0.4rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--doux);
+}
+
+h1 {
+  font-size: clamp(1.8rem, 1.3rem + 2.2vw, 2.7rem);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  margin: 0 0 0.75rem;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 1.45rem;
+  line-height: 1.2;
+  margin: 3rem 0 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bordure);
+  text-wrap: balance;
+}
+
+h3 {
+  font-size: 1.1rem;
+  margin: 2rem 0 0.6rem;
+}
+
+h4 {
+  font-size: 1rem;
+  margin: 1.4rem 0 0.4rem;
+}
+
+p {
+  margin: 0 0 0.9rem;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  color: var(--doux);
+  font-size: 0.88rem;
+  margin: 0;
+}
+
+.chapeau {
+  font-size: 1.08rem;
+  color: var(--doux);
+}
+
+/* ── Code ─────────────────────────────────────────────────────────── */
+code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  background: var(--code);
+  padding: 1px 5px;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+pre {
+  background: var(--code);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  font-size: 0.83rem;
+  line-height: 1.55;
+  margin: 0.5rem 0 1.2rem;
+  max-width: 100%;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  overflow-wrap: normal;
+}
+
+/* ── Règles ───────────────────────────────────────────────────────── */
+/*
+ * Une règle : <li class="regle" id="SEC-01" data-niveau="doit">.
+ * Le niveau est écrit en toutes lettres par ::before, pour qu'il se lise
+ * aussi sans couleur (impression, lecteur d'écran via le texte du badge).
+ */
+.regles {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 1.5rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.regle {
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-left: 4px solid var(--doux);
+  border-radius: var(--rayon);
+  padding: 0.7rem 0.95rem;
+  /* Élément de grille : sans min-width 0, un bloc de code élargit la carte
+     au-delà de l'écran au lieu de défiler. */
+  min-width: 0;
+}
+
+.regle[data-niveau='doit'] {
+  border-left-color: var(--doit);
+}
+.regle[data-niveau='devrait'] {
+  border-left-color: var(--devrait);
+}
+.regle[data-niveau='peut'] {
+  border-left-color: var(--peut);
+}
+
+.regle > b:first-child {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-right: 0.4rem;
+  color: var(--doux);
+}
+
+.niv {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-right: 0.45rem;
+  vertical-align: 1px;
+}
+
+.niv.doit {
+  color: var(--doit);
+  background: var(--doit-fond);
+}
+.niv.devrait {
+  color: var(--devrait);
+  background: var(--devrait-fond);
+}
+.niv.peut {
+  color: var(--peut);
+  background: var(--peut-fond);
+}
+
+.regle .pq,
+.regle .verif {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
+  color: var(--doux);
+}
+
+.regle .pq::before {
+  content: 'Pourquoi — ';
+  font-weight: 600;
+}
+
+.regle .verif::before {
+  content: 'Vérifier — ';
+  font-weight: 600;
+}
+
+/* ── Encadrés ─────────────────────────────────────────────────────── */
+.note,
+.attention,
+.claude {
+  border-radius: var(--rayon);
+  padding: 0.9rem 1.1rem;
+  margin: 1rem 0 1.4rem;
+  border: 1px solid var(--bordure);
+  background: var(--surface);
+}
+
+.note > :last-child,
+.attention > :last-child,
+.claude > :last-child {
+  margin-bottom: 0;
+}
+
+.attention {
+  background: var(--devrait-fond);
+  border-color: transparent;
+}
+
+.claude {
+  background: var(--accent-doux);
+  border-color: transparent;
+}
+
+.claude::before,
+.attention::before,
+.note::before {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 0.35rem;
+}
+
+.claude::before {
+  content: 'Consigne pour Claude';
+  color: var(--accent);
+}
+.attention::before {
+  content: 'Attention';
+  color: var(--devrait);
+}
+.note::before {
+  content: 'Note';
+  color: var(--doux);
+}
+
+/* ── Listes de contrôle ───────────────────────────────────────────── */
+.controle {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 1.4rem;
+}
+
+.controle li {
+  position: relative;
+  padding: 0.35rem 0 0.35rem 1.9rem;
+  border-bottom: 1px dashed var(--bordure);
+}
+
+.controle li::before {
+  content: '';
+  position: absolute;
+  left: 0.1rem;
+  top: 0.62rem;
+  width: 1rem;
+  height: 1rem;
+  border: 1.5px solid var(--doux);
+  border-radius: 3px;
+}
+
+/* ── Tableaux ─────────────────────────────────────────────────────── */
+.tableau {
+  overflow-x: auto;
+  margin: 0.5rem 0 1.4rem;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.7rem;
+  border-bottom: 1px solid var(--bordure);
+}
+
+th {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+/* ── Étapes numérotées ────────────────────────────────────────────── */
+.etapes {
+  counter-reset: etape;
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 1.4rem;
+}
+
+.etapes > li {
+  counter-increment: etape;
+  position: relative;
+  padding: 0 0 1rem 2.6rem;
+}
+
+.etapes > li::before {
+  content: counter(etape);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.8rem;
+  height: 1.8rem;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--fond);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+/* ── Nuancier (chapitre Style) ────────────────────────────────────── */
+.nuancier {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.6rem;
+  margin: 0.5rem 0 1.4rem;
+}
+
+.pastille {
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  overflow: hidden;
+  background: var(--surface);
+  font-size: 0.8rem;
+}
+
+.pastille i {
+  display: block;
+  height: 3.5rem;
+}
+
+.pastille span {
+  display: block;
+  padding: 0.4rem 0.55rem;
+}
+
+/* ── Pied de chapitre ─────────────────────────────────────────────── */
+.suite {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 3rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--bordure);
+  max-width: 100%;
+}
+
+.suite a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Téléviseur : on agrandit plutôt que d'étirer. */
+@media (min-width: 1920px) {
+  body {
+    font-size: 19px;
+  }
+  .page {
+    max-width: 1600px;
+  }
+}
+
+@media print {
+  .sommaire,
+  .suite {
+    display: none;
+  }
+  .page {
+    display: block;
+  }
+  .regle,
+  .note,
+  .attention,
+  .claude {
+    break-inside: avoid;
+  }
+}

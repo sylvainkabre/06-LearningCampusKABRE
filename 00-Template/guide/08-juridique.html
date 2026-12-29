@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norme kdev — 08 · Juridique et RGPD</title>
+<meta name="description" content="Obligations juridiques d'une application web kdev (droit français et européen) : mentions légales, RGPD, cookies, prospection, vente en ligne, facturation, paiement, accessibilité, propriété intellectuelle.">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+<nav class="sommaire" aria-label="Chapitres du guide">
+  <p>Norme kdev</p>
+  <ol>
+    <li><a href="index.html">00 · Mode d'emploi</a></li>
+    <li><a href="01-conduite.html">01 · Conduite de Claude</a></li>
+    <li><a href="02-cadrage.html">02 · Cadrage</a></li>
+    <li><a href="03-initialisation.html">03 · Initialisation du dépôt</a></li>
+    <li><a href="04-backend.html">04 · Backend et données</a></li>
+    <li><a href="05-securite.html">05 · Sécurité</a></li>
+    <li><a href="06-frontend.html">06 · Frontend</a></li>
+    <li><a href="07-style.html">07 · Style et direction artistique</a></li>
+    <li><a href="08-juridique.html" aria-current="page">08 · Juridique et RGPD</a></li>
+    <li><a href="09-qualite.html">09 · Qualité et tests</a></li>
+    <li><a href="10-deploiement.html">10 · Déploiement et exploitation</a></li>
+    <li><a href="11-mise-en-ligne.html">11 · Mise en ligne</a></li>
+    <li><a href="12-modeles.html">12 · Modèles de fichiers</a></li>
+    <li><a href="13-retours.html">13 · Retours d'expérience</a></li>
+  </ol>
+</nav>
+<main id="contenu">
+
+<header class="entete">
+  <p class="surtitre">Norme kdev · chapitre 08 · phases 0 et 4</p>
+  <h1>Juridique et RGPD</h1>
+  <p class="chapeau">Les obligations d'une application web éditée en France et ouverte à l'Union européenne, et la manière dont le code les tient. Le principe kdev : <strong>le juridique s'implémente</strong>. Une durée de conservation qui n'est appliquée par aucun job, ou un droit qui ne s'exerce que par e-mail, ne compte pas comme une obligation tenue.</p>
+</header>
+
+<div class="attention">
+<p>Ce chapitre n'est pas un avis juridique. Il est à jour au <strong>29 décembre 2026</strong> et cite les textes pour qu'on puisse les vérifier. Les CGV et la politique de confidentialité <strong>doivent</strong> être relues par un conseil juridique avant l'ouverture au public. Claude signale à l'utilisateur tout article qui lui paraît avoir changé.</p>
+</div>
+
+<section id="documents">
+<h2>Documents à produire</h2>
+<div class="tableau">
+<table>
+  <thead><tr><th>Document</th><th>Où</th><th>Quand</th><th>Base</th></tr></thead>
+  <tbody>
+    <tr><td>Mentions légales</td><td><code>/mentions-legales</code></td><td>Toujours</td><td>LCEN (loi n° 2004-575)</td></tr>
+    <tr><td>Politique de confidentialité</td><td><code>/confidentialite</code></td><td>Dès qu'une donnée personnelle est collectée</td><td>RGPD art. 12 à 14</td></tr>
+    <tr><td>CGV</td><td><code>/cgv</code></td><td>Vente en ligne</td><td>C. consom. L221-5, L111-1</td></tr>
+    <tr><td>CGU</td><td><code>/cgu</code></td><td>Service avec comptes ou contenus d'utilisateurs, sans vente</td><td>Contrat</td></tr>
+    <tr><td>Gestion des cookies</td><td>Bandeau + lien permanent en pied de page</td><td>Dès qu'un traceur non exempté existe</td><td>Loi I&amp;L art. 82, lignes directrices CNIL</td></tr>
+    <tr><td>Registre des traitements</td><td><code>docs/rgpd/registre-des-traitements.md</code></td><td>Toujours (interne)</td><td>RGPD art. 30</td></tr>
+    <tr><td>Procédure de violation et registre des incidents</td><td><code>docs/rgpd/procedure-violation-donnees.md</code></td><td>Toujours (interne)</td><td>RGPD art. 33 et 34</td></tr>
+    <tr><td>Liste des sous-traitants et de leurs contrats</td><td>Dans le registre</td><td>Toujours (interne)</td><td>RGPD art. 28, 44 à 46</td></tr>
+    <tr><td>Page « comment les avis sont contrôlés »</td><td>Sur la page des avis</td><td>Si des avis clients sont publiés</td><td>C. consom. L111-7-2, D111-16 et s.</td></tr>
+    <tr><td>Informations d'accessibilité</td><td>CGV ou page dédiée</td><td>Si l'entreprise est soumise à l'EAA</td><td>Directive (UE) 2019/882</td></tr>
+  </tbody>
+</table>
+</div>
+<ul class="regles">
+  <li class="regle" id="JUR-01" data-niveau="doit"><b>JUR-01</b><span class="niv doit">Doit</span><strong>Les documents juridiques lisent l'identité légale saisie au back-office</strong> (onglet Identité : dénomination, forme, capital, siège, SIRET, TVA, directeur de la publication, hébergeur, médiateur, contact pour les données). Une information manquante s'affiche « à compléter », et le back-office liste ce qui manque.
+    <span class="pq">L'identité change (déménagement, médiateur) sans redéploiement, et un manque se voit au lieu de passer inaperçu.</span></li>
+  <li class="regle" id="JUR-02" data-niveau="doit"><b>JUR-02</b><span class="niv doit">Doit</span><strong>Liens vers les documents juridiques sur chaque page</strong> (pied de page), et sous chaque formulaire qui collecte des données (mention d'information courte).</li>
+  <li class="regle" id="JUR-03" data-niveau="doit"><b>JUR-03</b><span class="niv doit">Doit</span><strong>Ce qui est écrit dans un document juridique est ce que fait le code.</strong> Les durées, les destinataires et les droits sont cités <strong>à l'identique</strong> dans la politique, dans le registre et dans le code de conservation. Les trois se modifient ensemble, dans le même commit.</li>
+</ul>
+</section>
+
+<section id="mentions">
+<h2>Mentions légales (LCEN)</h2>
+<ul class="controle">
+  <li>Éditeur personne morale : dénomination, forme juridique, capital social, adresse du siège, numéro RCS ou RM (SIRET), numéro de TVA intracommunautaire, téléphone et e-mail.</li>
+  <li>Éditeur personne physique : nom, prénom, domicile (ou domiciliation), numéro d'immatriculation s'il y en a un.</li>
+  <li>Directeur ou directrice de la publication.</li>
+  <li>Hébergeur : nom, raison sociale, adresse, téléphone.</li>
+  <li>Activité réglementée : autorité, ordre, règles professionnelles, s'il y a lieu.</li>
+  <li>Crédits : photos, typographies, illustrations.</li>
+</ul>
+</section>
+
+<section id="rgpd">
+<h2>RGPD</h2>
+
+<h3 id="registre">Registre et bases légales</h3>
+<ul class="regles">
+  <li class="regle" id="RGPD-01" data-niveau="doit"><b>RGPD-01</b><span class="niv doit">Doit</span><strong>Un registre des traitements (art. 30), tenu dans le dépôt.</strong> Pour chaque traitement : finalité, base légale (art. 6), personnes concernées, données, destinataires, durée, mesures de sécurité, remarques. Modèle au <a href="12-modeles.html#registre">chapitre 12</a>.</li>
+  <li class="regle" id="RGPD-02" data-niveau="doit"><b>RGPD-02</b><span class="niv doit">Doit</span><strong>Une base légale par finalité</strong> : exécution du contrat (compte, commande), mesures précontractuelles (devis), obligation légale (facturation), consentement (lettre d'information, traceurs, publication d'un avis), intérêt légitime (sécurité de la plateforme, journaux).</li>
+  <li class="regle" id="RGPD-03" data-niveau="doit"><b>RGPD-03</b><span class="niv doit">Doit</span><strong>Minimisation</strong> (art. 5.1.c) : ne collecter que ce qui sert à une finalité écrite. Chaque champ de formulaire a sa ligne dans le registre. Un champ sans finalité est retiré.</li>
+  <li class="regle" id="RGPD-04" data-niveau="doit"><b>RGPD-04</b><span class="niv doit">Doit</span><strong>Protection dès la conception et par défaut</strong> (art. 25) : cases décochées, visibilité minimale par défaut, pseudonymisation des journaux, accès du personnel limité au besoin.</li>
+  <li class="regle" id="RGPD-05" data-niveau="doit"><b>RGPD-05</b><span class="niv doit">Doit</span><strong>Données sensibles (art. 9) évitées.</strong> Un champ libre qui pourrait en recevoir (note d'ajustement, message) porte une consigne explicite (« n'indiquez aucune information médicale »), reprise dans la politique. Une vraie donnée de santé exige un hébergeur certifié HDS et une analyse d'impact.</li>
+  <li class="regle" id="RGPD-06" data-niveau="devrait"><b>RGPD-06</b><span class="niv devrait">Devrait</span><strong>Évaluer le besoin d'un DPO (art. 37) et d'une AIPD (art. 35)</strong>, et écrire la conclusion dans le registre (« DPO non désigné : pas de suivi systématique à grande échelle »).</li>
+  <li class="regle" id="RGPD-07" data-niveau="doit"><b>RGPD-07</b><span class="niv doit">Doit</span><strong>Mineurs</strong> : en France, un mineur consent seul à partir de 15 ans pour les services en ligne fondés sur le consentement (loi I&amp;L art. 45). En dessous, accord parental. Une vente à un mineur suit le droit des contrats.</li>
+</ul>
+
+<h3 id="conservation">Durées de conservation appliquées par le code</h3>
+<ul class="regles">
+  <li class="regle" id="RGPD-10" data-niveau="doit"><b>RGPD-10</b><span class="niv doit">Doit</span><strong>Chaque durée est appliquée automatiquement</strong> par un job horaire (<code>internal/conservation</code>). Il est testé et journalisé (nombre de lignes purgées, sans les données).</li>
+  <li class="regle" id="RGPD-11" data-niveau="devrait"><b>RGPD-11</b><span class="niv devrait">Devrait</span><strong>Prévenir avant une suppression pour inactivité</strong> (e-mail, puis suppression 30 jours après sans reconnexion).</li>
+</ul>
+<div class="tableau">
+<table>
+  <thead><tr><th>Donnée</th><th>Durée de référence</th><th>Fondement</th></tr></thead>
+  <tbody>
+    <tr><td>Compte jamais confirmé</td><td>48 heures</td><td>Minimisation ; empêche l'inscription d'adresses de tiers</td></tr>
+    <tr><td>Compte inactif</td><td>3 ans sans connexion, préavis, puis suppression 30 jours après</td><td>Recommandation CNIL (relation commerciale)</td></tr>
+    <tr><td>Échange sans commande</td><td>1 an après le dernier message</td><td>Finalité précontractuelle épuisée</td></tr>
+    <tr><td>Échange avec commande</td><td>5 ans</td><td>Prescription (C. civ. art. 2224, C. com. L110-4)</td></tr>
+    <tr><td>Donnée liée à la garantie (mesures d'une pièce commandée)</td><td>2 ans après la livraison ou l'annulation</td><td>Garantie légale de conformité</td></tr>
+    <tr><td>Commandes et factures</td><td>10 ans, détachées du compte supprimé</td><td>C. com. L123-22 (pièces comptables)</td></tr>
+    <tr><td>Journal d'audit</td><td>1 an</td><td>Sécurité (recommandation CNIL : 6 mois à 1 an)</td></tr>
+    <tr><td>Sessions et jetons</td><td>30 jours après expiration ; jetons à usage unique : 7 jours</td><td>Sécurité</td></tr>
+    <tr><td>Inscription à la lettre non confirmée</td><td>7 jours</td><td>Double opt-in</td></tr>
+    <tr><td>Prospect (lettre d'information)</td><td>3 ans après le dernier contact actif</td><td>Recommandation CNIL</td></tr>
+    <tr><td>Consentement aux traceurs (preuve)</td><td>Durée de validité du choix (6 mois recommandés)</td><td>Lignes directrices CNIL</td></tr>
+    <tr><td>Sauvegardes</td><td>30 jours glissants</td><td>Sécurité ; une donnée effacée disparaît des sauvegardes en 30 jours</td></tr>
+    <tr><td>Journaux de l'hébergeur</td><td>30 jours (à régler chez l'hébergeur)</td><td>Sécurité</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3 id="droits">Droits des personnes en libre-service</h3>
+<ul class="regles">
+  <li class="regle" id="RGPD-20" data-niveau="doit"><b>RGPD-20</b><span class="niv doit">Doit</span><strong>Depuis l'espace client</strong> : modifier son nom ; changer d'adresse e-mail (mot de passe, puis code envoyé à la nouvelle adresse, et l'ancienne prévenue) ; <strong>exporter toutes ses données</strong> en JSON (accès et portabilité, art. 15 et 20) ; <strong>supprimer son compte</strong> (mot de passe requis ; refusé tant qu'une commande est en cours, avec la raison affichée).</li>
+  <li class="regle" id="RGPD-21" data-niveau="doit"><b>RGPD-21</b><span class="niv doit">Doit</span><strong>Suppression de compte</strong> : effacement des données personnelles et des fichiers associés (mesures, échanges, pièces jointes, avis, sessions, adresses, téléphone). Les commandes et factures sont conservées pour l'obligation légale et détachées du compte. La ligne du compte est vidée de toute donnée identifiante, puis marquée supprimée.</li>
+  <li class="regle" id="RGPD-22" data-niveau="doit"><b>RGPD-22</b><span class="niv doit">Doit</span><strong>Une demande hors ligne reçoit une réponse sous un mois</strong> (art. 12.3), délai prolongeable de deux mois si elle est complexe. Le contact pour les données figure dans la politique.</li>
+  <li class="regle" id="RGPD-23" data-niveau="doit"><b>RGPD-23</b><span class="niv doit">Doit</span><strong>Retrait d'un consentement aussi simple que son don</strong> : désinscription en un clic, retrait d'un avis publié, retrait du consentement aux traceurs avec effacement des cookies.</li>
+</ul>
+
+<h3 id="sous-traitants">Sous-traitants et transferts</h3>
+<ul class="regles">
+  <li class="regle" id="RGPD-30" data-niveau="doit"><b>RGPD-30</b><span class="niv doit">Doit</span><strong>Liste des sous-traitants</strong> (hébergeur, e-mail, paiement, logiciel métier, transporteurs) avec, pour chacun, les données reçues, la région d'hébergement, le contrat de sous-traitance (DPA, art. 28) et le mécanisme de transfert hors UE (décision d'adéquation, Data Privacy Framework, clauses contractuelles types ; art. 44 à 46).</li>
+  <li class="regle" id="RGPD-31" data-niveau="devrait"><b>RGPD-31</b><span class="niv devrait">Devrait</span><strong>Région européenne</strong> choisie chez l'hébergeur et chaque prestataire qui la propose.</li>
+  <li class="regle" id="RGPD-32" data-niveau="doit"><b>RGPD-32</b><span class="niv doit">Doit</span><strong>La politique de confidentialité nomme les catégories de destinataires</strong> et dit ce qui ne leur est jamais transmis.</li>
+</ul>
+
+<h3 id="securite-rgpd">Sécurité et violations</h3>
+<ul class="regles">
+  <li class="regle" id="RGPD-40" data-niveau="doit"><b>RGPD-40</b><span class="niv doit">Doit</span><strong>Mesures de sécurité appropriées</strong> (art. 32) : <a href="05-securite.html">chapitre 05</a>, plus des sauvegardes chiffrées hors des dossiers synchronisés.</li>
+  <li class="regle" id="RGPD-41" data-niveau="doit"><b>RGPD-41</b><span class="niv doit">Doit</span><strong>Procédure de violation écrite</strong> : dans l'heure, contenir ; sous 24 h, évaluer ; <strong>sous 72 h, notifier la CNIL</strong> (art. 33) si un risque existe ; sans délai, informer les personnes si le risque est élevé (art. 34) ; après, corriger et documenter. Chaque violation, même non notifiée, est inscrite au registre des incidents (art. 33.5).</li>
+  <li class="regle" id="RGPD-42" data-niveau="doit"><b>RGPD-42</b><span class="niv doit">Doit</span><strong>Photos sans métadonnées</strong> (EXIF, GPS) dès l'envoi, et un outil pour nettoyer les fichiers reçus avant cette règle.</li>
+  <li class="regle" id="RGPD-43" data-niveau="doit"><b>RGPD-43</b><span class="niv doit">Doit</span><strong>Journaux sans donnée personnelle en clair</strong> : IP hachées, e-mails masqués, SQL sans valeurs.</li>
+</ul>
+</section>
+
+<section id="cookies">
+<h2>Cookies et traceurs</h2>
+<ul class="regles">
+  <li class="regle" id="RGPD-50" data-niveau="doit"><b>RGPD-50</b><span class="niv doit">Doit</span><strong>Aucun traceur non exempté avant « Accepter »</strong> (loi I&amp;L art. 82). Le script tiers n'est même pas chargé avant le consentement.</li>
+  <li class="regle" id="RGPD-51" data-niveau="doit"><b>RGPD-51</b><span class="niv doit">Doit</span><strong>Refuser est aussi simple qu'accepter</strong> : deux boutons de même niveau, au premier écran. Fermer le bandeau sans choisir vaut refus.</li>
+  <li class="regle" id="RGPD-52" data-niveau="doit"><b>RGPD-52</b><span class="niv doit">Doit</span><strong>Choix mémorisé et révocable</strong> : conservé 6 mois (recommandation CNIL), puis redemandé. Lien permanent « Gérer les cookies » en pied de page. Le retrait efface les cookies déposés.</li>
+  <li class="regle" id="RGPD-53" data-niveau="doit"><b>RGPD-53</b><span class="niv doit">Doit</span><strong>Exemptés de consentement</strong> : session, sécurité (CSRF, appareil de confiance), panier, préférence de consentement elle-même, et mesure d'audience strictement configurée selon la CNIL. Le reste demande l'accord.</li>
+  <li class="regle" id="RGPD-54" data-niveau="doit"><b>RGPD-54</b><span class="niv doit">Doit</span><strong>Sans traceur configuré, ni script ni bandeau.</strong> Avec un traceur : seules les pages publiques sont mesurées (jamais le back-office), sans chaîne de requête (les jetons des liens d'e-mail ne partent pas), sans les visites du personnel.</li>
+  <li class="regle" id="RGPD-55" data-niveau="doit"><b>RGPD-55</b><span class="niv doit">Doit</span><strong>La CSP n'est ouverte qu'aux domaines du traceur consenti</strong>, et seulement sur le serveur de pages.</li>
+</ul>
+</section>
+
+<section id="prospection">
+<h2>Lettre d'information et prospection</h2>
+<ul class="regles">
+  <li class="regle" id="JUR-10" data-niveau="doit"><b>JUR-10</b><span class="niv doit">Doit</span><strong>Consentement préalable</strong> pour la prospection par e-mail (CPCE art. L34-5). Exception : un client existant, pour des produits analogues, s'il a pu s'y opposer lors de la collecte.</li>
+  <li class="regle" id="JUR-11" data-niveau="doit"><b>JUR-11</b><span class="niv doit">Doit</span><strong>Double opt-in</strong> : l'inscription n'est effective qu'au clic de confirmation. Les adresses non confirmées sont effacées sous 7 jours.</li>
+  <li class="regle" id="JUR-12" data-niveau="doit"><b>JUR-12</b><span class="niv doit">Doit</span><strong>Désinscription en un clic</strong> dans chaque envoi (jeton aléatoire de 256 bits). La confirmation et la désinscription se font sur un clic explicite, pas au simple chargement de la page (les antivirus de messagerie suivent les liens).</li>
+  <li class="regle" id="JUR-13" data-niveau="doit"><b>JUR-13</b><span class="niv doit">Doit</span><strong>Réponse identique que l'adresse soit connue ou non</strong> (pas d'énumération), une demande de confirmation par adresse toutes les 10 minutes, un quota par IP.</li>
+</ul>
+</section>
+
+<section id="vente">
+<h2>Vente en ligne aux particuliers (Code de la consommation)</h2>
+<ul class="regles">
+  <li class="regle" id="JUR-20" data-niveau="doit"><b>JUR-20</b><span class="niv doit">Doit</span><strong>Information précontractuelle</strong> (L111-1, L221-5) : caractéristiques essentielles, prix TTC, frais de livraison, délai de livraison, modalités de paiement, droit de rétractation (ou son absence et pourquoi), garanties légales, coordonnées du vendeur, médiateur.</li>
+  <li class="regle" id="JUR-21" data-niveau="doit"><b>JUR-21</b><span class="niv doit">Doit</span><strong>Prix TTC affichés</strong> (L112-1), frais de port annoncés <strong>avant</strong> la commande. Une réduction affichée se calcule par rapport au prix le plus bas pratiqué dans les 30 jours précédents (L112-1-1).</li>
+  <li class="regle" id="JUR-22" data-niveau="doit"><b>JUR-22</b><span class="niv doit">Doit</span><strong>Bouton de commande explicite</strong> : « Commande avec obligation de paiement » ou une formule sans ambiguïté (L221-14).</li>
+  <li class="regle" id="JUR-23" data-niveau="doit"><b>JUR-23</b><span class="niv doit">Doit</span><strong>Confirmation sur support durable</strong> (e-mail) avec les informations du contrat (L221-13).</li>
+  <li class="regle" id="JUR-24" data-niveau="doit"><b>JUR-24</b><span class="niv doit">Doit</span><strong>Droit de rétractation de 14 jours</strong> (L221-18), avec un formulaire type. Exception pour les biens confectionnés selon les spécifications du client ou nettement personnalisés (L221-28, 3°) : l'exception est expliquée avant la commande, et l'accusé de lecture est recueilli (case décochée, horodatée sur la commande). Une commande mixte (sur mesure + pièce standard) garde les 14 jours pour la pièce standard.</li>
+  <li class="regle" id="JUR-25" data-niveau="doit"><b>JUR-25</b><span class="niv doit">Doit</span><strong>Garanties légales</strong> : conformité (L217-3 et suivants, 2 ans) et vices cachés (C. civ. art. 1641 et s.), reproduites dans les CGV.</li>
+  <li class="regle" id="JUR-26" data-niveau="doit"><b>JUR-26</b><span class="niv doit">Doit</span><strong>Médiateur de la consommation</strong> : adhésion obligatoire (L612-1), coordonnées dans les CGV et sur le site (L616-1). Ne plus renvoyer vers la plateforme européenne de règlement en ligne des litiges, fermée en juillet 2025.</li>
+  <li class="regle" id="JUR-27" data-niveau="doit"><b>JUR-27</b><span class="niv doit">Doit</span><strong>Livraison</strong> : délai annoncé (à défaut, 30 jours au plus, L216-1) ; risques transférés au client à la remise (L216-4) ; zones de livraison listées. Le règlement anti-géoblocage (UE 2018/302) interdit de refuser un client d'un autre État membre ; on peut en revanche limiter les zones de livraison.</li>
+  <li class="regle" id="JUR-28" data-niveau="doit"><b>JUR-28</b><span class="niv doit">Doit</span><strong>Avis clients</strong> (L111-7-2, D111-16 et s.) : dire si les avis sont contrôlés et comment, leur date, et le critère de classement. Les publier après modération. Le consentement à la publication (prénom, texte, photos) est horodaté. L'auteur peut supprimer son avis. Le badge « achat vérifié » n'est posé que si la commande citée lui appartient.</li>
+  <li class="regle" id="JUR-29" data-niveau="devrait"><b>JUR-29</b><span class="niv devrait">Devrait</span><strong>TVA dans l'Union</strong> : au-delà de 10 000 € de ventes à distance annuelles vers d'autres États membres, la TVA du pays de livraison s'applique (guichet unique OSS). À vérifier avec le comptable dès qu'on livre hors de France.</li>
+</ul>
+<h3>Contenu minimal des CGV</h3>
+<ul class="controle">
+  <li>Identité du vendeur, champ d'application, acceptation (case au paiement).</li>
+  <li>Produits, prix, disponibilité, devis et acompte s'il y a lieu.</li>
+  <li>Commande : étapes, confirmation, archivage.</li>
+  <li>Paiement : moyens, moment du débit, sécurité (prestataire certifié).</li>
+  <li>Livraison : zones, délais, frais, transfert des risques, réserves à la réception.</li>
+  <li>Rétractation : délai, modalités, formulaire, exceptions.</li>
+  <li>Garanties légales : conformité, vices cachés ; garantie commerciale s'il y en a une.</li>
+  <li>Responsabilité, force majeure, propriété intellectuelle.</li>
+  <li>Données personnelles : renvoi à la politique de confidentialité.</li>
+  <li>Médiation, droit applicable, juridiction.</li>
+  <li>Accessibilité du service, si l'entreprise y est soumise.</li>
+</ul>
+</section>
+
+<section id="facturation">
+<h2>Facturation</h2>
+<ul class="regles">
+  <li class="regle" id="JUR-30" data-niveau="doit"><b>JUR-30</b><span class="niv doit">Doit</span><strong>Mentions obligatoires</strong> (C. com. L441-9, CGI art. 242 nonies A de l'annexe II) : numéro unique, date, identité et adresse des parties, adresse de facturation, désignation, quantités, prix unitaires HT, taux et montant de TVA, totaux. En franchise en base : « TVA non applicable, art. 293 B du CGI ».</li>
+  <li class="regle" id="JUR-31" data-niveau="doit"><b>JUR-31</b><span class="niv doit">Doit</span><strong>Numérotation chronologique et continue, sans trou.</strong> Le compteur est incrémenté dans la transaction d'émission, et les mentions sont vérifiées <strong>avant</strong> de tirer le numéro.</li>
+  <li class="regle" id="JUR-32" data-niveau="doit"><b>JUR-32</b><span class="niv doit">Doit</span><strong>Une facture émise est figée</strong> et ne se supprime pas. Une erreur se corrige par un avoir. Une commande facturée ne s'annule plus sans avoir.</li>
+  <li class="regle" id="JUR-33" data-niveau="doit"><b>JUR-33</b><span class="niv doit">Doit</span><strong>Conservation 10 ans</strong> (C. com. L123-22).</li>
+  <li class="regle" id="JUR-34" data-niveau="devrait"><b>JUR-34</b><span class="niv devrait">Devrait</span><strong>Facturation électronique entre entreprises</strong> : réception obligatoire pour toutes les entreprises depuis le 1<sup>er</sup> septembre 2026, émission obligatoire pour les PME et micro-entreprises au 1<sup>er</sup> septembre 2027, via une plateforme agréée. Les ventes aux particuliers relèvent de l'e-reporting. À vérifier dès qu'il y a des clients professionnels.</li>
+</ul>
+</section>
+
+<section id="paiement-jur">
+<h2>Paiement</h2>
+<ul class="regles">
+  <li class="regle" id="JUR-40" data-niveau="doit"><b>JUR-40</b><span class="niv doit">Doit</span><strong>Prestataire agréé, conforme PCI-DSS</strong> ; le site relève alors du questionnaire le plus léger (SAQ A) parce qu'aucune donnée de carte ne le traverse. L'authentification forte (DSP2) est assurée par le prestataire.</li>
+  <li class="regle" id="JUR-41" data-niveau="doit"><b>JUR-41</b><span class="niv doit">Doit</span><strong>Acompte et échéancier écrits</strong> dans les CGV et sur la commande, montants relus en base.</li>
+</ul>
+</section>
+
+<section id="accessibilite-jur">
+<h2>Accessibilité</h2>
+<ul class="regles">
+  <li class="regle" id="JUR-50" data-niveau="doit"><b>JUR-50</b><span class="niv doit">Doit</span><strong>European Accessibility Act</strong> (directive 2019/882, applicable depuis le 28 juin 2025) : les services de commerce électronique doivent être accessibles (norme EN 301 549, soit WCAG 2.1 AA) et décrire leur accessibilité. Les micro-entreprises qui fournissent des services (moins de 10 salariés et chiffre d'affaires ou bilan de 2 M€ au plus) en sont exemptées.</li>
+  <li class="regle" id="JUR-51" data-niveau="doit"><b>JUR-51</b><span class="niv doit">Doit</span><strong>La norme kdev vise WCAG 2.1 AA pour tous les projets</strong>, exemptés ou non (<a href="06-frontend.html#accessibilite">chapitre 06</a>).</li>
+</ul>
+</section>
+
+<section id="pi">
+<h2>Propriété intellectuelle et image</h2>
+<ul class="regles">
+  <li class="regle" id="JUR-60" data-niveau="doit"><b>JUR-60</b><span class="niv doit">Doit</span><strong>Droits sur chaque visuel</strong> : photos produites ou licenciées, autorisation écrite des personnes photographiées (droit à l'image), crédits en mentions légales.</li>
+  <li class="regle" id="JUR-61" data-niveau="doit"><b>JUR-61</b><span class="niv doit">Doit</span><strong>Typographies sous une licence compatible web</strong> (SIL OFL ou licence web achetée), hébergées en local.</li>
+  <li class="regle" id="JUR-62" data-niveau="doit"><b>JUR-62</b><span class="niv doit">Doit</span><strong>Contenus des utilisateurs</strong> (avis, photos) publiés en vertu d'un accord explicite, limité à l'usage annoncé, retirable.</li>
+  <li class="regle" id="JUR-63" data-niveau="doit"><b>JUR-63</b><span class="niv doit">Doit</span><strong>Ne pas imiter une marque, un site ou une personne réels</strong> (nom, identité visuelle, domaine).</li>
+</ul>
+</section>
+
+<section id="audit-rgpd">
+<h2>Audit RGPD</h2>
+<ul class="regles">
+  <li class="regle" id="RGPD-60" data-niveau="doit"><b>RGPD-60</b><span class="niv doit">Doit</span><strong>Un audit RGPD daté avant la mise en ligne</strong> (<code>docs/audits/audit-rgpd-AAAA-MM-JJ.html</code>) : synthèse, cartographie des données, prestataires et transferts, constats, points conformes, plan d'action, méthode et limites.</li>
+  <li class="regle" id="RGPD-61" data-niveau="devrait"><b>RGPD-61</b><span class="niv devrait">Devrait</span><strong>L'état RGPD dans le README</strong> : « En place » et « Reste à faire avant la mise en ligne », tenu à jour à chaque livraison qui touche une donnée personnelle.</li>
+</ul>
+</section>
+
+<nav class="suite" aria-label="Chapitre précédent et suivant">
+  <a href="07-style.html" rel="prev">← 07 · Style et direction artistique</a>
+  <a href="09-qualite.html" rel="next">09 · Qualité et tests →</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

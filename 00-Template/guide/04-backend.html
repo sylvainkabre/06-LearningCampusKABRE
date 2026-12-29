@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norme kdev — 04 · Backend et données</title>
+<meta name="description" content="Backend kdev : architecture MVC, base de données et migrations, GORM, handlers et DTO, erreurs, Swagger, journalisation, tâches de fond, e-mails, intégrations.">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+<nav class="sommaire" aria-label="Chapitres du guide">
+  <p>Norme kdev</p>
+  <ol>
+    <li><a href="index.html">00 · Mode d'emploi</a></li>
+    <li><a href="01-conduite.html">01 · Conduite de Claude</a></li>
+    <li><a href="02-cadrage.html">02 · Cadrage</a></li>
+    <li><a href="03-initialisation.html">03 · Initialisation du dépôt</a></li>
+    <li><a href="04-backend.html" aria-current="page">04 · Backend et données</a></li>
+    <li><a href="05-securite.html">05 · Sécurité</a></li>
+    <li><a href="06-frontend.html">06 · Frontend</a></li>
+    <li><a href="07-style.html">07 · Style et direction artistique</a></li>
+    <li><a href="08-juridique.html">08 · Juridique et RGPD</a></li>
+    <li><a href="09-qualite.html">09 · Qualité et tests</a></li>
+    <li><a href="10-deploiement.html">10 · Déploiement et exploitation</a></li>
+    <li><a href="11-mise-en-ligne.html">11 · Mise en ligne</a></li>
+    <li><a href="12-modeles.html">12 · Modèles de fichiers</a></li>
+    <li><a href="13-retours.html">13 · Retours d'expérience</a></li>
+  </ol>
+</nav>
+<main id="contenu">
+
+<header class="entete">
+  <p class="surtitre">Norme kdev · chapitre 04 · phases 2 et 3</p>
+  <h1>Backend et données</h1>
+  <p class="chapeau">Le backend est le seul endroit où l'on décide. La base est le dernier rempart : ce qu'elle garantit tient même quand un handler est mal écrit.</p>
+</header>
+
+<section id="architecture">
+<h2>Architecture</h2>
+<ul class="regles">
+  <li class="regle" id="BE-01" data-niveau="doit"><b>BE-01</b><span class="niv doit">Doit</span><strong>Séparation MVC stricte.</strong> Les modèles (<code>internal/models</code>) portent les données, les hooks de validation et les invariants. Les handlers (<code>internal/handlers</code>) lisent la requête, appellent la logique et rendent un DTO. Les routes (<code>internal/routes</code>) assemblent les handlers, les gardes et les quotas, avec un routage granulaire par domaine.</li>
+  <li class="regle" id="BE-02" data-niveau="devrait"><b>BE-02</b><span class="niv devrait">Devrait</span><strong>Un paquet par domaine technique</strong> (<code>security</code>, <code>storage</code>, <code>imaging</code>, <code>mailer</code>, <code>payments</code>, <code>conservation</code>), et un paquet par système tiers. Les handlers ne parlent jamais HTTP à un tiers directement.</li>
+  <li class="regle" id="BE-03" data-niveau="devrait"><b>BE-03</b><span class="niv devrait">Devrait</span><strong>Une mécanique commune factorisée une seule fois.</strong> Exemple : le filtre « publié » du catalogue est posé dans une seule fonction. C'est la clause qu'on oublie quand on ajoute un endpoint.</li>
+  <li class="regle" id="BE-04" data-niveau="doit"><b>BE-04</b><span class="niv doit">Doit</span><strong>Arrêt propre sur <code>SIGTERM</code></strong> : les requêtes en cours se terminent (délai borné) avant la fermeture de la base. Une commande à moitié écrite est pire qu'une commande refusée.</li>
+  <li class="regle" id="BE-05" data-niveau="doit"><b>BE-05</b><span class="niv doit">Doit</span><strong>Un endpoint <code>/health</code></strong> qui dit si l'application peut servir : base joignable, stockage persistant, version. Il n'expose aucun secret ni chemin interne inutile.</li>
+</ul>
+</section>
+
+<section id="base">
+<h2>Base de données</h2>
+<h3>Schéma et migrations</h3>
+<ul class="regles">
+  <li class="regle" id="DB-01" data-niveau="doit"><b>DB-01</b><span class="niv doit">Doit</span><strong>PostgreSQL, clés primaires UUID</strong> (générées par <code>pgcrypto</code> ou l'application). Les identifiants d'URL ne sont pas énumérables.</li>
+  <li class="regle" id="DB-02" data-niveau="doit"><b>DB-02</b><span class="niv doit">Doit</span><strong>Horodatages en <code>timestamptz</code></strong>, stockés en UTC, convertis à l'affichage seulement.</li>
+  <li class="regle" id="DB-03" data-niveau="doit"><b>DB-03</b><span class="niv doit">Doit</span><strong>Le schéma évolue par migrations SQL versionnées</strong> (<code>0001_socle.sql</code>, <code>0002_….sql</code>). Elles sont embarquées dans le binaire et jouées une seule fois chacune, dans une transaction, sous <strong>verrou consultatif</strong> PostgreSQL : deux instances ne jouent pas la même migration. L'empreinte SHA-256 de chaque migration est consignée en base.</li>
+  <li class="regle" id="DB-04" data-niveau="doit"><b>DB-04</b><span class="niv doit">Doit</span><strong>On n'édite jamais une migration publiée, on en ajoute une.</strong> Une migration modifiée après coup <strong>bloque le démarrage</strong> (empreinte différente).</li>
+  <li class="regle" id="DB-05" data-niveau="doit"><b>DB-05</b><span class="niv doit">Doit</span><strong><code>AutoMigrate</code> est interdit</strong> pour faire évoluer le schéma. Hors production, le démarrage compare les modèles aux colonnes réelles et signale une colonne déclarée sans migration.
+    <span class="pq"><code>AutoMigrate</code> ajoute sans jamais retirer ni contraindre, et diffère d'un environnement à l'autre.</span></li>
+  <li class="regle" id="DB-06" data-niveau="doit"><b>DB-06</b><span class="niv doit">Doit</span><strong>Une migration qui change le sens des données les reprend.</strong> Exemple : une nouvelle vérification de compte tient les comptes existants pour vérifiés. Le choix est écrit dans la migration et au journal.</li>
+  <li class="regle" id="DB-23" data-niveau="doit"><b>DB-23</b><span class="niv doit">Doit</span><strong>Une colonne ne change jamais de sens : on en ajoute une.</strong> Quand une « estimation » devient un « prix convenu », ce sont deux colonnes, et la migration dit ce que devient l'ancienne valeur.
+    <span class="pq">Réutiliser la colonne écrase en silence l'historique qu'elle portait.</span></li>
+</ul>
+
+<h3>Invariants en base</h3>
+<ul class="regles">
+  <li class="regle" id="DB-07" data-niveau="doit"><b>DB-07</b><span class="niv doit">Doit</span><strong>Chaque invariant métier est tenu par la base</strong> : <code>CHECK</code> (montant non négatif, bornes d'une mesure, texte alternatif obligatoire, total cohérent), <code>UNIQUE</code>, clés étrangères, <code>NOT NULL</code>. Le hook du modèle le vérifie aussi, pour un message clair.
+    <span class="pq">Défense en profondeur : handler, puis hook, puis contrainte. La contrainte survit à un handler mal écrit et à un script SQL lancé à la main.</span></li>
+  <li class="regle" id="DB-08" data-niveau="doit"><b>DB-08</b><span class="niv doit">Doit</span><strong>Les courses se tranchent par contrainte, pas par vérification préalable.</strong> « Vérifier puis insérer » laisse passer deux requêtes simultanées. Un index unique (éventuellement <strong>partiel</strong> : <code>WHERE actif</code>) fait échouer la seconde, et l'application traduit la violation en 409.</li>
+  <li class="regle" id="DB-09" data-niveau="doit"><b>DB-09</b><span class="niv doit">Doit</span><strong>Décrémenter un stock en une seule requête conditionnelle</strong> : <code>UPDATE … SET stock = stock - 1 WHERE id = ? AND stock &gt;= 1</code>, avec une contrainte <code>CHECK (stock &gt;= 0)</code>. Zéro ligne touchée signifie épuisé.</li>
+  <li class="regle" id="DB-10" data-niveau="doit"><b>DB-10</b><span class="niv doit">Doit</span><strong>Saisir un stock par écart, pas par valeur.</strong> Le formulaire du back-office envoie la valeur lue et la valeur voulue. Le serveur applique <code>stock = stock + (voulu - lu)</code>.
+    <span class="pq">Sinon, un formulaire ouvert pendant une vente remet en vente l'exemplaire parti.</span></li>
+  <li class="regle" id="DB-11" data-niveau="doit"><b>DB-11</b><span class="niv doit">Doit</span><strong>Verrouiller ce qu'on relit pour décider</strong> (<code>SELECT … FOR UPDATE</code>) dans une transaction, quand une écriture dépend d'un état : plafond par compte, état d'un échange, panier.</li>
+  <li class="regle" id="DB-12" data-niveau="doit"><b>DB-12</b><span class="niv doit">Doit</span><strong>Ne jamais supprimer ce qu'un historique référence.</strong> Un produit vendu, un tissu commandé, un compte qui a des factures : on les met hors ligne ou on les anonymise, on ne les efface pas. La suppression dure est réservée aux données personnelles dont la conservation n'a plus de base légale.</li>
+  <li class="regle" id="DB-13" data-niveau="doit"><b>DB-13</b><span class="niv doit">Doit</span><strong>Comparer des entités canoniques, pas des références.</strong> Quand le même objet réel peut exister sous plusieurs références (deux fournisseurs, le même tissu), l'unicité porte sur l'entité canonique. Sinon, un doublon de référence contourne la règle.</li>
+  <li class="regle" id="DB-14" data-niveau="doit"><b>DB-14</b><span class="niv doit">Doit</span><strong>Recopier sur la commande ce qui doit être figé</strong> : adresse, prix, libellés. Une modification du carnet d'adresses ne déplace pas un colis et ne réécrit pas une facture.</li>
+  <li class="regle" id="DB-15" data-niveau="doit"><b>DB-15</b><span class="niv doit">Doit</span><strong>Toute donnée dérivée a un chemin de recalcul</strong> (commande, bouton du back-office ou SQL documenté) : empreintes, registres, compteurs, caches. Le chemin est écrit en AD.</li>
+  <li class="regle" id="DB-16" data-niveau="devrait"><b>DB-16</b><span class="niv devrait">Devrait</span><strong>Un document légal est figé</strong> : une facture est un instantané (JSON) émis une fois, reproduit à l'identique, jamais recalculé à la consultation. Sa numérotation vient d'un compteur incrémenté dans la transaction d'émission, ce qui ne laisse pas de trou.</li>
+</ul>
+
+<h3>Requêtes</h3>
+<ul class="regles">
+  <li class="regle" id="DB-17" data-niveau="doit"><b>DB-17</b><span class="niv doit">Doit</span><strong>Requêtes paramétrées uniquement.</strong> Aucune concaténation de saisie dans du SQL. Une liste blanche pour les noms de colonnes de tri.</li>
+  <li class="regle" id="DB-18" data-niveau="doit"><b>DB-18</b><span class="niv doit">Doit</span><strong>Échapper les jokers de <code>LIKE</code></strong> (<code>%</code>, <code>_</code>, <code>\</code>) dans une recherche saisie. Sinon, « %%%%% » force un balayage complet à chaque frappe.</li>
+  <li class="regle" id="DB-19" data-niveau="doit"><b>DB-19</b><span class="niv doit">Doit</span><strong>Plafonner la taille de page</strong> (60 par exemple). Un endpoint public sans plafond permet de vider une table en une requête.</li>
+  <li class="regle" id="DB-20" data-niveau="devrait"><b>DB-20</b><span class="niv devrait">Devrait</span><strong>Paginer à l'écran dès le premier jour.</strong> Pagination par <code>OFFSET</code> tant que les volumes sont modestes, par curseur au-delà de quelques milliers de lignes.</li>
+  <li class="regle" id="DB-21" data-niveau="devrait"><b>DB-21</b><span class="niv devrait">Devrait</span><strong>Charger les associations explicitement</strong> (<code>Preload</code>), jamais en boucle (N+1). Le logger SQL de développement sert à le repérer.</li>
+  <li class="regle" id="DB-22" data-niveau="peut"><b>DB-22</b><span class="niv peut">Peut</span><strong>Recherche plein texte ou <code>pg_trgm</code></strong> quand le catalogue grossit ; <code>ILIKE</code> suffit au début (dette à inscrire).</li>
+</ul>
+</section>
+
+<section id="gorm">
+<h2>Modèles GORM</h2>
+<ul class="regles">
+  <li class="regle" id="BE-06" data-niveau="doit"><b>BE-06</b><span class="niv doit">Doit</span><strong>Hooks de validation (<code>BeforeSave</code>) sur chaque modèle qui a des invariants.</strong> Le hook normalise (espaces, casse) et refuse l'invalide. Il ne fait aucune requête lourde.</li>
+  <li class="regle" id="BE-07" data-niveau="doit"><b>BE-07</b><span class="niv doit">Doit</span><strong>Les champs secrets portent <code>json:"-"</code></strong> (hash de mot de passe, secrets TOTP, jetons hachés). Ils ne peuvent pas fuiter par une sérialisation distraite.</li>
+  <li class="regle" id="BE-08" data-niveau="doit"><b>BE-08</b><span class="niv doit">Doit</span><strong>Transactions explicites</strong> pour toute écriture sur plusieurs tables. Une erreur annule tout. Les effets externes (e-mail, appel tiers) partent <strong>après</strong> le commit.</li>
+  <li class="regle" id="BE-09" data-niveau="devrait"><b>BE-09</b><span class="niv devrait">Devrait</span><strong>Règles d'autorisation métier dans le hook aussi.</strong> Exemple : seul le personnel propose un prix. Le hook le refuse également, pour que la règle survive à un handler mal écrit.</li>
+</ul>
+</section>
+
+<section id="handlers">
+<h2>Handlers, DTO et erreurs</h2>
+<ul class="regles">
+  <li class="regle" id="BE-10" data-niveau="doit"><b>BE-10</b><span class="niv doit">Doit</span><strong>Valider puis normaliser toute entrée</strong> : tags <code>binding</code>, puis nettoyage du texte (UTF-8 valide, caractères de contrôle retirés, longueur comptée en runes et non en octets).</li>
+  <li class="regle" id="BE-11" data-niveau="doit"><b>BE-11</b><span class="niv doit">Doit</span><strong>Répondre par des DTO explicites, jamais par des entités GORM.</strong> Une association chargée par mégarde ne part pas dans la réponse.</li>
+  <li class="regle" id="BE-12" data-niveau="doit"><b>BE-12</b><span class="niv doit">Doit</span><strong>Format d'erreur unique</strong> :
+    <pre><code>{ "error": "Message lisible.", "code": "code_stable_snake_case",
+  "fields": { "email": "…" }, "request_id": "…" }</code></pre>
+    Le front décide sur <code>code</code>, jamais sur le texte. Le texte s'affiche tel quel.</li>
+  <li class="regle" id="BE-13" data-niveau="doit"><b>BE-13</b><span class="niv doit">Doit</span><strong>Codes HTTP justes</strong> : 202 pour une action acceptée sans session, 404 pour une ressource absente <em>ou</em> qui n'est pas à l'appelant, 409 pour un conflit d'état ou d'unicité, 422 pour une validation, 429 pour un quota, 503 pour une dépendance indisponible (stockage non persistant).</li>
+  <li class="regle" id="BE-14" data-niveau="doit"><b>BE-14</b><span class="niv doit">Doit</span><strong>Aucune trace d'exécution renvoyée au client.</strong> Un identifiant <code>X-Request-ID</code> permet de retrouver l'incident dans les journaux.</li>
+  <li class="regle" id="BE-15" data-niveau="doit"><b>BE-15</b><span class="niv doit">Doit</span><strong>Ce que la requête ne doit pas porter, elle ne le porte pas.</strong> Pas de prix, de rôle, de propriétaire ni de statut dans une requête client. Le serveur les déduit ou les relit.</li>
+  <li class="regle" id="BE-16" data-niveau="devrait"><b>BE-16</b><span class="niv devrait">Devrait</span><strong>Message d'erreur sans fuite</strong> : « stock insuffisant » ne dit pas combien il en reste ; « identifiants invalides » ne dit pas lequel.</li>
+</ul>
+</section>
+
+<section id="swagger">
+<h2>Swagger / OpenAPI</h2>
+<ul class="regles">
+  <li class="regle" id="BE-17" data-niveau="doit"><b>BE-17</b><span class="niv doit">Doit</span><strong>Chaque endpoint porte ses annotations</strong> : <code>@Summary</code>, <code>@Description</code> (règles de sécurité comprises : « réponse identique que l'adresse soit libre ou inscrite »), <code>@Tags</code>, <code>@Param</code>, <code>@Success</code>, chaque <code>@Failure</code> possible, <code>@Security</code>, <code>@Router</code>.</li>
+  <li class="regle" id="BE-18" data-niveau="doit"><b>BE-18</b><span class="niv doit">Doit</span><strong><code>make swagger</code> après chaque changement d'API</strong>, et les fichiers générés partent dans le même commit.</li>
+  <li class="regle" id="BE-19" data-niveau="devrait"><b>BE-19</b><span class="niv devrait">Devrait</span><strong>Exemples dans les DTO</strong> (<code>example:"…"</code>) pour que la doc soit lisible sans lancer l'API.</li>
+</ul>
+<pre><code>// @Summary      Inscription
+// @Description  Crée un compte et envoie un code. N'ouvre pas de session.
+// @Description  Réponse identique que l'adresse soit libre ou déjà inscrite.
+// @Tags         Authentification
+// @Accept       json
+// @Produce      json
+// @Param        payload  body      RegisterRequest  true  "Identifiants"
+// @Success      202      {object}  VerificationResponse
+// @Failure      422      {object}  ErrorResponse
+// @Failure      429      {object}  ErrorResponse
+// @Router       /auth/register [post]</code></pre>
+</section>
+
+<section id="journalisation">
+<h2>Journalisation</h2>
+<ul class="regles">
+  <li class="regle" id="BE-20" data-niveau="doit"><b>BE-20</b><span class="niv doit">Doit</span><strong>Aucun corps de requête, paramètre ni secret dans les journaux.</strong> Ils porteraient des mots de passe, des données personnelles, des mesures.</li>
+  <li class="regle" id="BE-21" data-niveau="doit"><b>BE-21</b><span class="niv doit">Doit</span><strong>SQL journalisé sans ses valeurs en production</strong>, et seulement les erreurs et les requêtes lentes.</li>
+  <li class="regle" id="BE-22" data-niveau="doit"><b>BE-22</b><span class="niv doit">Doit</span><strong>Adresses IP hachées avec un sel régénéré à chaque démarrage</strong> : corrélables au sein d'un incident, pas au fil du temps. Adresses e-mail masquées (« o•••@domaine »).</li>
+  <li class="regle" id="BE-23" data-niveau="doit"><b>BE-23</b><span class="niv doit">Doit</span><strong>Journal d'audit en base</strong> pour les événements sensibles : connexion, échec, verrouillage, rejeu de jeton, changement de mot de passe ou de rôle, action du personnel sur un compte, export, émission de facture, relance manuelle d'un envoi. Il a une durée de conservation (1 an par défaut) et un écran de consultation.
+    <span class="pq">Un journal qu'on ne lit jamais ne sert à rien.</span></li>
+  <li class="regle" id="BE-46" data-niveau="doit"><b>BE-46</b><span class="niv doit">Doit</span><strong>Journal d'accès réduit au motif de route</strong> (<code>/account/orders/:id</code>), à la méthode, au statut, à la durée et au <code>X-Request-ID</code>. Pas de chaîne de requête (elle peut porter un jeton), pas d'IP en clair, y compris dans les rejets de webhook.</li>
+</ul>
+</section>
+
+<section id="fond">
+<h2>Tâches de fond</h2>
+<ul class="regles">
+  <li class="regle" id="BE-24" data-niveau="doit"><b>BE-24</b><span class="niv doit">Doit</span><strong>Un job horaire applique les durées de conservation</strong> (<code>internal/conservation</code>). Voir <a href="08-juridique.html#conservation">chapitre 08</a>.</li>
+  <li class="regle" id="BE-25" data-niveau="doit"><b>BE-25</b><span class="niv doit">Doit</span><strong>Ce qui expire expire tout seul</strong> : réservation, panier, code, jeton, compte non confirmé. L'expiration est conditionnée dans l'écriture (<code>WHERE</code> sur l'état), elle ne se fie pas à une lecture antérieure.</li>
+  <li class="regle" id="BE-26" data-niveau="devrait"><b>BE-26</b><span class="niv devrait">Devrait</span><strong>Prévenir avant d'expirer</strong> : un e-mail de préavis, puis jamais de libération moins d'une heure après lui.</li>
+  <li class="regle" id="BE-27" data-niveau="devrait"><b>BE-27</b><span class="niv devrait">Devrait</span><strong>Une tâche de fond est idempotente</strong> et supporte d'être jouée deux fois (deux instances, redémarrage pendant l'exécution).</li>
+</ul>
+</section>
+
+<section id="emails">
+<h2>E-mails</h2>
+<ul class="regles">
+  <li class="regle" id="BE-28" data-niveau="doit"><b>BE-28</b><span class="niv doit">Doit</span><strong>Un e-mail part après le commit, sans le retarder, et ne fait jamais échouer la transaction.</strong></li>
+  <li class="regle" id="BE-29" data-niveau="doit"><b>BE-29</b><span class="niv doit">Doit</span><strong>Un avis dit qu'il y a du nouveau, jamais ce que c'est</strong> quand le contenu est personnel (message, mesure, santé). Il renvoie vers l'espace authentifié.</li>
+  <li class="regle" id="BE-30" data-niveau="devrait"><b>BE-30</b><span class="niv devrait">Devrait</span><strong>Regrouper les avis</strong> (un par fil, par destinataire et par demi-heure). Les événements décisifs (offre, paiement) partent toujours.</li>
+  <li class="regle" id="BE-31" data-niveau="doit"><b>BE-31</b><span class="niv doit">Doit</span><strong>Mode « journal » en développement</strong> : sans clé de l'émetteur, l'e-mail est écrit dans les journaux de développement au lieu d'être envoyé.</li>
+  <li class="regle" id="BE-32" data-niveau="doit"><b>BE-32</b><span class="niv doit">Doit</span><strong>Domaine d'envoi authentifié</strong> (SPF, DKIM, DMARC) avant la mise en ligne.</li>
+</ul>
+</section>
+
+<section id="integrations">
+<h2>Intégrations avec des systèmes tiers</h2>
+<ul class="regles">
+  <li class="regle" id="BE-33" data-niveau="doit"><b>BE-33</b><span class="niv doit">Doit</span><strong>Les appels partent du serveur.</strong> Les clés restent en variables d'environnement et la CSP n'est pas élargie pour un tiers.</li>
+  <li class="regle" id="BE-34" data-niveau="doit"><b>BE-34</b><span class="niv doit">Doit</span><strong>Webhooks entrants vérifiés avant toute lecture</strong> : signature HMAC-SHA256 horodatée (refus au-delà de quelques minutes), dédoublonnage par identifiant d'événement, versions périmées écartées.</li>
+  <li class="regle" id="BE-35" data-niveau="doit"><b>BE-35</b><span class="niv doit">Doit</span><strong>Envois sortants par file transactionnelle (outbox).</strong> L'envoi est inscrit dans la même transaction que le fait métier. Un worker l'envoie avec relances, et la clé d'idempotence est transmise au tiers (un rejeu ne crée ni doublon ni double décompte). La file ne stocke pas de donnée personnelle : elle relit l'objet à l'envoi. Ses lignes abouties sont purgées (30 jours).</li>
+  <li class="regle" id="BE-36" data-niveau="doit"><b>BE-36</b><span class="niv doit">Doit</span><strong>Ne jamais suivre une URL fournie par un tiers ou un client</strong> (SSRF). Construire l'URL ici, à partir d'un identifiant validé. Refuser les redirections. Vérifier l'empreinte du fichier téléchargé.</li>
+  <li class="regle" id="BE-37" data-niveau="doit"><b>BE-37</b><span class="niv doit">Doit</span><strong>Délais d'attente sur tout appel sortant</strong>, et un cache quand le tiers est interrogé pour chaque visiteur (recherche de points relais : 15 minutes).</li>
+  <li class="regle" id="BE-38" data-niveau="doit"><b>BE-38</b><span class="niv doit">Doit</span><strong>Ne transmettre au tiers que le nécessaire</strong>, et le dire dans la politique de confidentialité. Par exemple : nom, coordonnées, montants, mais jamais les mesures ni les échanges.</li>
+  <li class="regle" id="BE-39" data-niveau="devrait"><b>BE-39</b><span class="niv devrait">Devrait</span><strong>Rattrapage périodique</strong> (toutes les six heures, par exemple) en plus des webhooks. Un webhook perdu ne doit pas laisser une donnée fausse indéfiniment.</li>
+  <li class="regle" id="BE-40" data-niveau="devrait"><b>BE-40</b><span class="niv devrait">Devrait</span><strong>Une donnée reçue d'un tiers est relue chez lui au moment de l'utiliser</strong>, si elle fonde une décision (point relais, produit). On ne la reprend pas telle que le navigateur l'a renvoyée.</li>
+</ul>
+</section>
+
+<section id="medias">
+<h2>Stockage des fichiers</h2>
+<ul class="regles">
+  <li class="regle" id="BE-41" data-niveau="doit"><b>BE-41</b><span class="niv doit">Doit</span><strong>Stockage hors de toute racine web</strong>, ouvert avec une racine contrainte (<code>os.OpenRoot</code> en Go), qui fait échouer dans le noyau toute sortie de la racine.</li>
+  <li class="regle" id="BE-42" data-niveau="doit"><b>BE-42</b><span class="niv doit">Doit</span><strong>Clés de stockage composées d'identifiants uniquement.</strong> Le nom de fichier reçu ne touche jamais le disque.</li>
+  <li class="regle" id="BE-43" data-niveau="doit"><b>BE-43</b><span class="niv doit">Doit</span><strong>Vérifier la persistance au démarrage.</strong> En production, le dossier doit être sur un volume. Sinon les envois sont refusés (503), le journal crie et <code>/health</code> le dit. Compter aussi les fichiers que la base cite sans les trouver sur le disque.</li>
+  <li class="regle" id="BE-44" data-niveau="devrait"><b>BE-44</b><span class="niv devrait">Devrait</span><strong>Garder l'original privé</strong> quand il faudra régénérer les déclinaisons, et prévoir la commande de régénération.</li>
+  <li class="regle" id="BE-45" data-niveau="devrait"><b>BE-45</b><span class="niv devrait">Devrait</span><strong>Balayer les orphelins</strong> : un fichier écrit dont l'insertion a échoué.</li>
+</ul>
+</section>
+
+<nav class="suite" aria-label="Chapitre précédent et suivant">
+  <a href="03-initialisation.html" rel="prev">← 03 · Initialisation du dépôt</a>
+  <a href="05-securite.html" rel="next">05 · Sécurité →</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

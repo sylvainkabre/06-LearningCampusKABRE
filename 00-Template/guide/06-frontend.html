@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norme kdev — 06 · Frontend</title>
+<meta name="description" content="Frontend kdev : atomic design, TypeScript strict, client API, état, performance, accessibilité WCAG 2.1 AA, responsive 360°, compatibilité navigateurs, SEO.">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+<nav class="sommaire" aria-label="Chapitres du guide">
+  <p>Norme kdev</p>
+  <ol>
+    <li><a href="index.html">00 · Mode d'emploi</a></li>
+    <li><a href="01-conduite.html">01 · Conduite de Claude</a></li>
+    <li><a href="02-cadrage.html">02 · Cadrage</a></li>
+    <li><a href="03-initialisation.html">03 · Initialisation du dépôt</a></li>
+    <li><a href="04-backend.html">04 · Backend et données</a></li>
+    <li><a href="05-securite.html">05 · Sécurité</a></li>
+    <li><a href="06-frontend.html" aria-current="page">06 · Frontend</a></li>
+    <li><a href="07-style.html">07 · Style et direction artistique</a></li>
+    <li><a href="08-juridique.html">08 · Juridique et RGPD</a></li>
+    <li><a href="09-qualite.html">09 · Qualité et tests</a></li>
+    <li><a href="10-deploiement.html">10 · Déploiement et exploitation</a></li>
+    <li><a href="11-mise-en-ligne.html">11 · Mise en ligne</a></li>
+    <li><a href="12-modeles.html">12 · Modèles de fichiers</a></li>
+    <li><a href="13-retours.html">13 · Retours d'expérience</a></li>
+  </ol>
+</nav>
+<main id="contenu">
+
+<header class="entete">
+  <p class="surtitre">Norme kdev · chapitre 06 · phases 2 et 3</p>
+  <h1>Frontend</h1>
+  <p class="chapeau">Le front affiche, il ne décide de rien. Il doit fonctionner partout : d'un téléphone de 320 px à un téléviseur, au doigt, au clavier et au lecteur d'écran.</p>
+</header>
+
+<section id="structure">
+<h2>Structure</h2>
+<ul class="regles">
+  <li class="regle" id="FE-01" data-niveau="doit"><b>FE-01</b><span class="niv doit">Doit</span><strong>Atomic design.</strong> <code>components/atoms</code> (bouton, photo, étoiles), <code>molecules</code> (carte, pagination, état de requête), <code>organisms</code> (en-tête, dialogue, bandeau de cookies, visionneuse). Au-dessus : <code>features/&lt;domaine&gt;</code> (logique et écrans d'un domaine), <code>pages/</code> (une par route), <code>lib/</code> (logique pure).</li>
+  <li class="regle" id="FE-02" data-niveau="doit"><b>FE-02</b><span class="niv doit">Doit</span><strong>Logique séparée de l'interface.</strong> Tout calcul, formatage ou règle d'affichage vit dans <code>lib/</code> sous forme de fonctions pures, testées par Vitest. Un composant assemble, il ne calcule pas.</li>
+  <li class="regle" id="FE-03" data-niveau="doit"><b>FE-03</b><span class="niv doit">Doit</span><strong>TypeScript strict</strong> (<code>strict: true</code>, <code>noUncheckedIndexedAccess</code> conseillé). Pas de <code>any</code>, et <code>as</code> seulement après une vérification. Les types des réponses de l'API sont déclarés à un seul endroit.</li>
+  <li class="regle" id="FE-04" data-niveau="devrait"><b>FE-04</b><span class="niv devrait">Devrait</span><strong>Alias d'import <code>@/</code></strong> vers <code>src/</code>, pour éviter les <code>../../../</code>.</li>
+  <li class="regle" id="FE-05" data-niveau="devrait"><b>FE-05</b><span class="niv devrait">Devrait</span><strong>Classes conditionnelles par un utilitaire unique</strong> (<code>cx</code>), et classes partagées dans des constantes nommées (<code>CARTE_VISUEL</code>), pour qu'une correction s'applique partout.</li>
+</ul>
+</section>
+
+<section id="api">
+<h2>Client API</h2>
+<ul class="regles">
+  <li class="regle" id="FE-10" data-niveau="doit"><b>FE-10</b><span class="niv doit">Doit</span><strong>Un seul module parle à l'API</strong> (<code>lib/api.ts</code>). Il gère l'en-tête <code>Authorization</code>, le cookie (<code>credentials: 'include'</code>), le jeton CSRF, la tentative unique de rafraîchissement sur 401 et le format d'erreur (<code>ApiError</code> avec <code>code</code>).</li>
+  <li class="regle" id="FE-11" data-niveau="doit"><b>FE-11</b><span class="niv doit">Doit</span><strong>Jeton d'accès en mémoire</strong>, jamais dans <code>localStorage</code> ni <code>sessionStorage</code> (lisibles par tout script injecté).</li>
+  <li class="regle" id="FE-12" data-niveau="doit"><b>FE-12</b><span class="niv doit">Doit</span><strong>Rafraîchissement sérialisé entre onglets</strong> par <code>navigator.locks</code>, avec un repli s'ils sont absents.</li>
+  <li class="regle" id="FE-13" data-niveau="doit"><b>FE-13</b><span class="niv doit">Doit</span><strong>Décider sur <code>error.code</code></strong>, jamais sur le texte du message.</li>
+  <li class="regle" id="FE-14" data-niveau="doit"><b>FE-14</b><span class="niv doit">Doit</span><strong>Aucune URL de navigation construite depuis une saisie</strong> ou un paramètre de requête sans liste blanche (redirection ouverte).</li>
+  <li class="regle" id="FE-15" data-niveau="doit"><b>FE-15</b><span class="niv doit">Doit</span><strong>Aucun secret dans le bundle.</strong> Tout ce qui est <code>VITE_*</code> est public. Le segment du back-office, par exemple, vient du serveur, pas du code.</li>
+  <li class="regle" id="FE-16" data-niveau="doit"><b>FE-16</b><span class="niv doit">Doit</span><strong>Un jeton reçu dans l'URL est retiré de l'adresse dès sa lecture</strong> (<code>history.replaceState</code>) : lien de réinitialisation, de confirmation, de désinscription. Il ne reste ni dans l'historique, ni dans une capture d'écran, ni dans un <code>Referer</code>.</li>
+</ul>
+</section>
+
+<section id="etat">
+<h2>État et formulaires</h2>
+<ul class="regles">
+  <li class="regle" id="FE-20" data-niveau="doit"><b>FE-20</b><span class="niv doit">Doit</span><strong>Le serveur est la source de vérité.</strong> Le front n'additionne pas un panier : il affiche le détail renvoyé par le serveur. Il n'existe jamais deux additions différentes du même panier.</li>
+  <li class="regle" id="FE-21" data-niveau="doit"><b>FE-21</b><span class="niv doit">Doit</span><strong>Validation côté client pour le confort seulement.</strong> Le message d'erreur du serveur (<code>fields</code>) s'affiche sous le champ concerné.</li>
+  <li class="regle" id="FE-22" data-niveau="doit"><b>FE-22</b><span class="niv doit">Doit</span><strong>Un bouton qui soumet est désactivé pendant l'envoi</strong> (<code>loading</code> pose <code>disabled</code> et <code>aria-busy</code>). Un double clic pendant un paiement ne doit pas partir deux fois.</li>
+  <li class="regle" id="FE-23" data-niveau="doit"><b>FE-23</b><span class="niv doit">Doit</span><strong>Chaque appel a ses trois états</strong> : chargement, erreur (avec une action possible) et vide. Un composant commun (<code>EtatRequete</code>) les rend de la même façon partout.</li>
+  <li class="regle" id="FE-24" data-niveau="devrait"><b>FE-24</b><span class="niv devrait">Devrait</span><strong>Relecture périodique bornée</strong> quand le temps réel n'est pas justifié : un fil d'échange relu toutes les 15 s, arrêté quand il est figé ou que l'onglet est caché. Les websockets coûtent plus qu'elles ne rapportent à petit volume.</li>
+  <li class="regle" id="FE-25" data-niveau="devrait"><b>FE-25</b><span class="niv devrait">Devrait</span><strong>Une image absente masque son cadre</strong> au lieu de laisser un trou ou une icône cassée.</li>
+</ul>
+</section>
+
+<section id="performance">
+<h2>Performance</h2>
+<ul class="regles">
+  <li class="regle" id="FE-30" data-niveau="doit"><b>FE-30</b><span class="niv doit">Doit</span><strong>Core Web Vitals au vert sur mobile</strong> : LCP &lt; 2,5 s, INP &lt; 200 ms, CLS &lt; 0,1, mesurés sur la préproduction.</li>
+  <li class="regle" id="FE-31" data-niveau="doit"><b>FE-31</b><span class="niv doit">Doit</span><strong>Images en WebP, plusieurs largeurs</strong> (<code>srcset</code> et <code>sizes</code>), dimensions ou <code>aspect-ratio</code> déclarés (pas de saut de mise en page), <code>loading="lazy"</code> hors du premier écran, <code>fetchpriority="high"</code> sur l'image principale.</li>
+  <li class="regle" id="FE-32" data-niveau="doit"><b>FE-32</b><span class="niv doit">Doit</span><strong>Polices en local</strong> (<code>woff2</code>, sous-ensemble latin), <code>font-display: swap</code>, avec une pile de repli proche pour limiter le saut.</li>
+  <li class="regle" id="FE-33" data-niveau="devrait"><b>FE-33</b><span class="niv devrait">Devrait</span><strong>Routes chargées à la demande</strong> (<code>React.lazy</code>), surtout le back-office et les écrans lourds (rendu WebGL, éditeurs).</li>
+  <li class="regle" id="FE-34" data-niveau="devrait"><b>FE-34</b><span class="niv devrait">Devrait</span><strong>Mémoïsation là où elle sert</strong> : <code>memo</code> sur les atomes très répétés, <code>useMemo</code> sur les calculs coûteux, et un rendu continu (animation, WebGL) découplé de l'état React. Changer de tissu ne doit pas « recharger » toute la vue.</li>
+  <li class="regle" id="FE-35" data-niveau="devrait"><b>FE-35</b><span class="niv devrait">Devrait</span><strong>Fichiers à nom haché en cache immuable d'un an</strong> ; <code>index.html</code> revalidé à chaque visite.</li>
+</ul>
+</section>
+
+<section id="accessibilite">
+<h2>Accessibilité (WCAG 2.1 AA)</h2>
+<ul class="regles">
+  <li class="regle" id="FE-40" data-niveau="doit"><b>FE-40</b><span class="niv doit">Doit</span><strong>Zones de clic de 44 px minimum</strong> (56 px sur téléviseur), y compris pour un bouton « discret ».</li>
+  <li class="regle" id="FE-41" data-niveau="doit"><b>FE-41</b><span class="niv doit">Doit</span><strong>Focus visible partout</strong> : jamais <code>outline: none</code> sans remplacement. La navigation clavier est complète, avec un lien d'évitement en première tabulation.</li>
+  <li class="regle" id="FE-42" data-niveau="doit"><b>FE-42</b><span class="niv doit">Doit</span><strong>Contrastes mesurés</strong> (4,5:1 pour le texte, 3:1 pour le grand texte et les éléments d'interface). Le ratio est écrit en commentaire à côté du jeton de couleur.</li>
+  <li class="regle" id="FE-43" data-niveau="doit"><b>FE-43</b><span class="niv doit">Doit</span><strong>Mouvement réduit respecté</strong> (<code>prefers-reduced-motion</code>) : les animations sont coupées ou réduites, et l'état final est atteint sans elles.</li>
+  <li class="regle" id="FE-44" data-niveau="doit"><b>FE-44</b><span class="niv doit">Doit</span><strong>Texte alternatif obligatoire</strong> pour toute image porteuse de sens, imposé jusqu'en base. Une image décorative porte <code>alt=""</code>.</li>
+  <li class="regle" id="FE-45" data-niveau="doit"><b>FE-45</b><span class="niv doit">Doit</span><strong>Formulaires étiquetés</strong> (<code>label</code> lié), erreurs reliées au champ (<code>aria-describedby</code>), champs obligatoires annoncés, <code>autocomplete</code> juste (<code>email</code>, <code>tel</code>, <code>one-time-code</code>, <code>current-password</code>).</li>
+  <li class="regle" id="FE-46" data-niveau="doit"><b>FE-46</b><span class="niv doit">Doit</span><strong>Dialogues natifs</strong> (<code>&lt;dialog&gt;</code>) : focus piégé, fermeture par Échap, focus rendu à l'élément d'origine, page figée dessous.</li>
+  <li class="regle" id="FE-47" data-niveau="doit"><b>FE-47</b><span class="niv doit">Doit</span><strong><code>lang</code> sur <code>&lt;html&gt;</code></strong>, titres hiérarchisés, un seul <code>h1</code> par page, repères (<code>header</code>, <code>main</code>, <code>nav</code>, <code>footer</code>).</li>
+  <li class="regle" id="FE-48" data-niveau="devrait"><b>FE-48</b><span class="niv devrait">Devrait</span><strong>Annonces dynamiques</strong> (<code>aria-live="polite"</code>) pour un ajout au panier, une erreur de soumission ou un statut de paiement.</li>
+</ul>
+</section>
+
+<section id="responsive">
+<h2>Responsive 360°</h2>
+<ul class="regles">
+  <li class="regle" id="FE-50" data-niveau="doit"><b>FE-50</b><span class="niv doit">Doit</span><strong>Mobile d'abord.</strong> Le CSS de base est celui du téléphone ; les requêtes <code>min-width</code> ajoutent. Tout nouveau composant est livré avec son comportement responsive.</li>
+  <li class="regle" id="FE-51" data-niveau="doit"><b>FE-51</b><span class="niv doit">Doit</span><strong>Largeurs de contrôle</strong> : 320, 360, 390, 768, 1024, 1440, 1920 et 2560 px. Rien ne déborde à 320 px.</li>
+  <li class="regle" id="FE-52" data-niveau="doit"><b>FE-52</b><span class="niv doit">Doit</span><strong>Téléviseur et très grands écrans</strong> (≥ 1920 px) : on agrandit l'échelle (texte, cibles, largeur maximale) plutôt que d'étirer la mise en page, pour rester lisible à trois mètres.</li>
+  <li class="regle" id="FE-53" data-niveau="doit"><b>FE-53</b><span class="niv doit">Doit</span><strong>Échelle typographique fluide</strong> (<code>clamp()</code>) : une seule règle couvre tous les écrans.</li>
+  <li class="regle" id="FE-54" data-niveau="doit"><b>FE-54</b><span class="niv doit">Doit</span><strong>Encoches et barres système</strong> : <code>env(safe-area-inset-*)</code>. Hauteurs en <code>dvh</code> plutôt qu'en <code>vh</code> sur mobile.</li>
+  <li class="regle" id="FE-55" data-niveau="devrait"><b>FE-55</b><span class="niv devrait">Devrait</span><strong>Un mot plus long que l'écran se coupe</strong> (<code>hyphens: auto</code> avec <code>lang="fr"</code>, sur mobile seulement) au lieu de sortir de l'écran.</li>
+  <li class="regle" id="FE-56" data-niveau="devrait"><b>FE-56</b><span class="niv devrait">Devrait</span><strong>Commandes collantes sur mobile</strong> quand un parcours en étapes oblige à remonter (onglets d'étapes figés sous l'en-tête). La hauteur de l'en-tête est publiée dans une variable CSS.</li>
+  <li class="regle" id="FE-57" data-niveau="devrait"><b>FE-57</b><span class="niv devrait">Devrait</span><strong>Un canevas garde ses proportions</strong> : borner sa largeur par sa hauteur maximale multipliée par son ratio, sinon il s'étire.</li>
+</ul>
+</section>
+
+<section id="compatibilite">
+<h2>Compatibilité navigateurs</h2>
+<ul class="regles">
+  <li class="regle" id="FE-60" data-niveau="doit"><b>FE-60</b><span class="niv doit">Doit</span><strong>Tester WebKit (Safari).</strong> C'est le navigateur de tous les iPhone et il diverge. Si Claude n'a pas Safari, il le dit, et l'utilisateur confirme sur un appareil Apple.</li>
+  <li class="regle" id="FE-61" data-niveau="doit"><b>FE-61</b><span class="niv doit">Doit</span><strong>Image qui remplit un cadre à ratio fixe</strong> : cadre <code>relative</code> + <code>aspect-ratio</code>, image <code>absolute inset-0 size-full object-cover</code>. Pas de <code>h-full</code> dans une grille dont la hauteur vient d'<code>aspect-ratio</code>.
+    <span class="pq">Safari ne tient pas cette hauteur pour définie. Une photo en paysage y laissait une bande vide en haut du cadre.</span></li>
+  <li class="regle" id="FE-62" data-niveau="doit"><b>FE-62</b><span class="niv doit">Doit</span><strong>Amélioration progressive : le repli est le cas normal.</strong> Une fonctionnalité CSS récente (<code>::scroll-button</code>, ancrage, <code>:has()</code>) est un bonus. Sans elle, l'interface reste complète.</li>
+  <li class="regle" id="FE-63" data-niveau="devrait"><b>FE-63</b><span class="niv devrait">Devrait</span><strong>Animation qui garantit l'état final</strong> : en CSS avec <code>animation-fill-mode: both</code>, un élément n'est jamais laissé invisible si un script ne tourne pas.</li>
+</ul>
+</section>
+
+<section id="seo">
+<h2>Référencement</h2>
+<ul class="regles">
+  <li class="regle" id="FE-70" data-niveau="doit"><b>FE-70</b><span class="niv doit">Doit</span><strong>Par page</strong> : <code>&lt;title&gt;</code>, meta description, URL canonique. <code>noindex</code> sur les pages privées (compte, back-office, paiement, liens d'e-mail).</li>
+  <li class="regle" id="FE-71" data-niveau="doit"><b>FE-71</b><span class="niv doit">Doit</span><strong><code>robots.txt</code> et plan du site dynamique</strong>, servi par l'API depuis le contenu publié.</li>
+  <li class="regle" id="FE-72" data-niveau="devrait"><b>FE-72</b><span class="niv devrait">Devrait</span><strong>Données structurées</strong> (<code>Organization</code>, et <code>Product</code> seulement si un prix et une disponibilité réels existent).</li>
+  <li class="regle" id="FE-73" data-niveau="doit"><b>FE-73</b><span class="niv doit">Doit</span><strong>Application monopage</strong> : toute route inconnue rend <code>index.html</code>, et le routeur affiche une vraie page 404.</li>
+</ul>
+</section>
+
+<section id="textes">
+<h2>Textes de l'interface</h2>
+<ul class="regles">
+  <li class="regle" id="FE-80" data-niveau="doit"><b>FE-80</b><span class="niv doit">Doit</span><strong>Les textes s'adaptent à l'objet affiché</strong> : nom, genre et accords du type choisi (« Manteau long confectionné… expédié »). Pas de texte écrit pour un seul produit puis réutilisé pour tous.</li>
+  <li class="regle" id="FE-81" data-niveau="devrait"><b>FE-81</b><span class="niv devrait">Devrait</span><strong>Messages courts, actifs et datés du jour.</strong> Un statut dit ce qui se passe et ce qu'on peut faire. Il est intégré à la page, sobre et dans la charte, jamais dans un bandeau d'alerte générique d'un autre âge.</li>
+  <li class="regle" id="FE-82" data-niveau="doit"><b>FE-82</b><span class="niv doit">Doit</span><strong>Aucun chiffre sensible dans un message</strong> (« plus assez en stock », pas « il en reste 0,42 m »).</li>
+  <li class="regle" id="FE-83" data-niveau="devrait"><b>FE-83</b><span class="niv devrait">Devrait</span><strong>Contenu bilingue servi par la base</strong> quand le site est multilingue ; les libellés d'interface dans un fichier de traduction.</li>
+</ul>
+</section>
+
+<nav class="suite" aria-label="Chapitre précédent et suivant">
+  <a href="05-securite.html" rel="prev">← 05 · Sécurité</a>
+  <a href="07-style.html" rel="next">07 · Style et direction artistique →</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

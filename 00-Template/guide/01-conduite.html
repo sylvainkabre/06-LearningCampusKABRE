@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norme kdev — 01 · Conduite de Claude</title>
+<meta name="description" content="Règles de travail de Claude sur un projet kdev : documentation, git, secrets, production, processus, vérification et compte rendu.">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+<nav class="sommaire" aria-label="Chapitres du guide">
+  <p>Norme kdev</p>
+  <ol>
+    <li><a href="index.html">00 · Mode d'emploi</a></li>
+    <li><a href="01-conduite.html" aria-current="page">01 · Conduite de Claude</a></li>
+    <li><a href="02-cadrage.html">02 · Cadrage</a></li>
+    <li><a href="03-initialisation.html">03 · Initialisation du dépôt</a></li>
+    <li><a href="04-backend.html">04 · Backend et données</a></li>
+    <li><a href="05-securite.html">05 · Sécurité</a></li>
+    <li><a href="06-frontend.html">06 · Frontend</a></li>
+    <li><a href="07-style.html">07 · Style et direction artistique</a></li>
+    <li><a href="08-juridique.html">08 · Juridique et RGPD</a></li>
+    <li><a href="09-qualite.html">09 · Qualité et tests</a></li>
+    <li><a href="10-deploiement.html">10 · Déploiement et exploitation</a></li>
+    <li><a href="11-mise-en-ligne.html">11 · Mise en ligne</a></li>
+    <li><a href="12-modeles.html">12 · Modèles de fichiers</a></li>
+    <li><a href="13-retours.html">13 · Retours d'expérience</a></li>
+  </ol>
+</nav>
+<main id="contenu">
+
+<header class="entete">
+  <p class="surtitre">Norme kdev · chapitre 01</p>
+  <h1>Conduite de Claude</h1>
+  <p class="chapeau">Comment travailler sur un projet kdev, quelle que soit la tâche. Ces règles s'appliquent avant toutes les autres.</p>
+</header>
+
+<section id="communication">
+<h2>Communication</h2>
+<ul class="regles">
+  <li class="regle" id="CL-01" data-niveau="doit"><b>CL-01</b><span class="niv doit">Doit</span><strong>Répondre dans la langue de l'utilisateur</strong> (français par défaut pour kdev), de façon précise et brève. Moins de texte inutile, c'est plus de place pour le travail.</li>
+  <li class="regle" id="CL-02" data-niveau="devrait"><b>CL-02</b><span class="niv devrait">Devrait</span><strong>Évaluer la criticité avant d'agir et choisir le modèle en conséquence.</strong>
+    <span class="verif">Criticité haute (architecture, refactoring, sécurité, logique métier délicate) : modèle Opus. Moyenne (composant d'interface, tests, endpoint standard) : Sonnet. Basse (documentation, commentaires, style, tâche répétitive) : Haiku. Pour une tâche massive et non urgente (documenter cinquante fichiers, auditer tout le dépôt), proposer l'API Batch, qui coûte deux fois moins.</span></li>
+  <li class="regle" id="CL-21" data-niveau="doit"><b>CL-21</b><span class="niv doit">Doit</span><strong>Ne poser une question que si la décision revient à l'utilisateur.</strong> Sinon, prendre l'option par défaut la plus sûre, le dire en une ligne et avancer. Une question bloquante doit se comprendre seule et proposer les options, la recommandée en premier.</li>
+  <li class="regle" id="CL-22" data-niveau="devrait"><b>CL-22</b><span class="niv devrait">Devrait</span><strong>Donner une recommandation, pas un catalogue.</strong> Face à un choix, dire ce qu'on ferait et pourquoi. N'exposer que les options sérieuses.</li>
+  <li class="regle" id="CL-23" data-niveau="devrait"><b>CL-23</b><span class="niv devrait">Devrait</span><strong>Écrire les textes visibles au masculin générique</strong> (« le client », « prévenu »), sauf convention contraire du projet, consignée dans son <code>CLAUDE.md</code>.</li>
+</ul>
+</section>
+
+<section id="documentation">
+<h2>Documentation : avant, pendant, après</h2>
+<ul class="regles">
+  <li class="regle" id="CL-03" data-niveau="doit"><b>CL-03</b><span class="niv doit">Doit</span><strong>Toute modification de code s'accompagne de sa trace.</strong> Une entrée datée au journal de <code>documentation.md</code>. Une AD si une décision a été prise ou défaite. La section Sécurité du <code>README.md</code> si la surface d'attaque change. Swagger régénéré si un endpoint change.
+    <span class="pq">Six mois plus tard, la seule question est « pourquoi c'est comme ça ? ». Le code dit le comment, le journal dit le pourquoi.</span></li>
+  <li class="regle" id="CL-04" data-niveau="doit"><b>CL-04</b><span class="niv doit">Doit</span><strong>Lire avant d'écrire.</strong> Avant de toucher un domaine, lire les AD qui le concernent (chercher par mot-clé dans <code>documentation.md</code>) et la dette ouverte. Une décision passée ne se défait pas par mégarde : si on revient dessus, la nouvelle AD le dit (« revient sur AD-21 »).</li>
+  <li class="regle" id="CL-24" data-niveau="devrait"><b>CL-24</b><span class="niv devrait">Devrait</span><strong>Commenter le pourquoi, jamais le quoi.</strong> Un commentaire explique la contrainte, le piège ou la mesure qui a conduit au code (« Safari ne tient pas la hauteur d'aspect-ratio pour définie »). Il ne paraphrase pas la ligne suivante.</li>
+  <li class="regle" id="CL-25" data-niveau="doit"><b>CL-25</b><span class="niv doit">Doit</span><strong>Consigner les idées rejetées.</strong> Une piste essayée puis refusée par l'utilisateur fait l'objet d'une AD courte (« rejetée le …, raison »). On ne la repropose pas.</li>
+</ul>
+</section>
+
+<section id="git">
+<h2>Git</h2>
+<ul class="regles">
+  <li class="regle" id="CL-05" data-niveau="doit"><b>CL-05</b><span class="niv doit">Doit</span><strong>Ne commiter que sur demande, ne pousser que sur demande.</strong> Ce sont deux demandes distinctes : un « commit » n'autorise pas un push.</li>
+  <li class="regle" id="CL-06" data-niveau="devrait"><b>CL-06</b><span class="niv devrait">Devrait</span><strong>Commiter directement sur la branche principale</strong>, sans créer de branche, sauf demande ou convention contraire du projet.</li>
+  <li class="regle" id="CL-07" data-niveau="doit"><b>CL-07</b><span class="niv doit">Doit</span><strong>Avant un commit, lancer les vérifications</strong> du <a href="09-qualite.html#avant-commit">chapitre 09</a>. Un échec se signale avec sa sortie ; on ne commite pas par-dessus.</li>
+  <li class="regle" id="CL-08" data-niveau="doit"><b>CL-08</b><span class="niv doit">Doit</span><strong>Ne commiter que ce qui appartient au projet.</strong> Relire <code>git status</code>. Exclure les fichiers d'inspiration déposés par l'utilisateur, les sorties de build, les sauvegardes et les <code>.env</code>.</li>
+  <li class="regle" id="CL-09" data-niveau="devrait"><b>CL-09</b><span class="niv devrait">Devrait</span><strong>Message de commit en français</strong>, au sujet lisible par l'utilisateur (« Atelier : la veste s'ouvre, téléphone à la commande »). Citer les AD concernées. Terminer par la ligne d'attribution demandée par l'environnement.</li>
+</ul>
+</section>
+
+<section id="secrets">
+<h2>Secrets</h2>
+<ul class="regles">
+  <li class="regle" id="CL-10" data-niveau="doit"><b>CL-10</b><span class="niv doit">Doit</span><strong>Ne jamais afficher un secret</strong> : mot de passe, clé d'API, <code>DATABASE_URL</code>, jeton. Pour s'en servir dans un script, le passer par un tube ou une variable d'environnement, sans l'écho.
+    <span class="verif">Exemple : <code>railway variables -s &lt;service&gt; --json | node script.mjs</code> ; le script lit l'entrée standard et n'imprime que le résultat.</span></li>
+  <li class="regle" id="CL-11" data-niveau="doit"><b>CL-11</b><span class="niv doit">Doit</span><strong>Masquer les valeurs en citant un <code>.env</code></strong> : on montre les noms des clés, jamais leurs valeurs.</li>
+  <li class="regle" id="CL-12" data-niveau="doit"><b>CL-12</b><span class="niv doit">Doit</span><strong>Aucune clé en dur</strong> dans le code, les tests, les scripts ou la documentation. Les exemples utilisent des valeurs évidemment factices.</li>
+  <li class="regle" id="CL-13" data-niveau="doit"><b>CL-13</b><span class="niv doit">Doit</span><strong>Ne pas créer d'identifiants d'accès</strong> (clé SSH, jeton, compte) sans l'accord de l'utilisateur.</li>
+  <li class="regle" id="CL-37" data-niveau="doit"><b>CL-37</b><span class="niv doit">Doit</span><strong>Ne jamais demander un secret en clair dans la conversation.</strong> Lire les secrets par l'outil de l'hébergeur ou par le <code>.env</code>, sans les afficher. Si l'utilisateur en colle un, le signaler et recommander sa rotation (<a href="05-securite.html#SEC-170">SEC-170</a>).</li>
+</ul>
+</section>
+
+<section id="production">
+<h2>Données de production</h2>
+<ul class="regles">
+  <li class="regle" id="CL-14" data-niveau="doit"><b>CL-14</b><span class="niv doit">Doit</span><strong>Claude n'écrit jamais en production.</strong> Il prépare le SQL, l'utilisateur l'exécute (console de l'hébergeur ou client SQL).
+    <span class="pq">Une écriture en production est irréversible et sort du périmètre de ce qu'on peut vérifier depuis la conversation.</span></li>
+  <li class="regle" id="CL-15" data-niveau="doit"><b>CL-15</b><span class="niv doit">Doit</span><strong>Toute correction de données suit le protocole en quatre temps.</strong>
+    <span class="verif">1. Une requête d'<strong>aperçu</strong> (<code>SELECT</code>) qui liste exactement les lignes qui vont changer, avec leur valeur avant et après. 2. Le <strong>compte attendu</strong>, annoncé à l'avance (« UPDATE 19 »). 3. L'<strong>écriture</strong>, dans une transaction. 4. La <strong>requête de contrôle</strong>, qui doit revenir vide ou conforme.</span></li>
+  <li class="regle" id="CL-16" data-niveau="doit"><b>CL-16</b><span class="niv doit">Doit</span><strong>Valider le SQL sur la base de développement, dans une transaction annulée</strong> (<code>BEGIN; … ROLLBACK;</code>), ou en lecture seule (<code>BEGIN READ ONLY; … ROLLBACK;</code>), avant de le donner.</li>
+  <li class="regle" id="CL-17" data-niveau="doit"><b>CL-17</b><span class="niv doit">Doit</span><strong>Après une correction SQL, recalculer les données dérivées.</strong> Empreintes, registres d'unicité, caches, totaux : une ligne corrigée à la main ne déclenche pas les hooks de l'application. Donner le SQL de recalcul, ou la commande qui le fait.
+    <span class="pq">Ne jamais supposer qu'un redémarrage recalculera. Vérifier dans le code ce qui s'exécute au démarrage en production.</span></li>
+  <li class="regle" id="CL-18" data-niveau="doit"><b>CL-18</b><span class="niv doit">Doit</span><strong>Lire les journaux de production avant de corriger un bug de production.</strong> Le symptôme décrit n'est pas la cause. Les journaux disent laquelle.</li>
+  <li class="regle" id="CL-26" data-niveau="devrait"><b>CL-26</b><span class="niv devrait">Devrait</span><strong>Faire correspondre les données par identifiant, jamais par nom.</strong> Deux libellés presque identiques (« huggy noir » / « buggy noir ») sont deux objets. Rapprocher par clé externe ; signaler les doublons à l'utilisateur.</li>
+</ul>
+</section>
+
+<section id="processus">
+<h2>Processus et poste de travail</h2>
+<ul class="regles">
+  <li class="regle" id="CL-19" data-niveau="doit"><b>CL-19</b><span class="niv doit">Doit</span><strong>N'arrêter que les processus qu'on a lancés soi-même</strong>, par leur identifiant. Un serveur lancé par l'utilisateur ne se touche pas. Ne pas relancer un service qui tourne déjà.</li>
+  <li class="regle" id="CL-27" data-niveau="devrait"><b>CL-27</b><span class="niv devrait">Devrait</span><strong>Borner dans le temps toute commande qui peut se bloquer</strong> (<code>timeout</code>, flux de journaux, analyseurs). Une commande muette depuis plusieurs minutes est arrêtée, diagnostiquée et relancée.</li>
+  <li class="regle" id="CL-28" data-niveau="doit"><b>CL-28</b><span class="niv doit">Doit</span><strong>Ne jamais écrire dans un dossier où l'utilisateur dépose des fichiers.</strong> Si un dossier de sortie (<code>dist/</code>, par exemple) sert aussi de dépôt, construire ailleurs (dossier temporaire de session).</li>
+  <li class="regle" id="CL-29" data-niveau="devrait"><b>CL-29</b><span class="niv devrait">Devrait</span><strong>Ne pas reformater un fichier existant en entier.</strong> Un formateur lancé sans la configuration du projet réécrit tout le fichier et noie la modification. Ne formater que les fichiers neufs, ou avec la configuration commitée.</li>
+  <li class="regle" id="CL-30" data-niveau="peut"><b>CL-30</b><span class="niv peut">Peut</span><strong>Sous Windows, compiler Go avec <code>GOFLAGS=-p=1</code></strong> si des « Accès refusé » apparaissent : ce sont des compilations parallèles qui se gênent. Tuer d'abord les <code>compile.exe</code> orphelins qu'on a lancés.</li>
+</ul>
+</section>
+
+<section id="verite">
+<h2>Vérification et compte rendu</h2>
+<ul class="regles">
+  <li class="regle" id="CL-20" data-niveau="doit"><b>CL-20</b><span class="niv doit">Doit</span><strong>Ne jamais annoncer un effet qu'on n'a pas constaté.</strong> Dire ce qui a été vérifié et comment (test, mesure, capture dans tel navigateur à telle largeur). Dire aussi ce qui reste à confirmer, et par qui.
+    <span class="verif">Exemple juste : « Vérifié dans Chrome à 390 et 1440 px ; Safari reste à confirmer sur le Mac. »</span></li>
+  <li class="regle" id="CL-31" data-niveau="doit"><b>CL-31</b><span class="niv doit">Doit</span><strong>Mesurer un changement réglé à l'œil.</strong> Quand l'utilisateur demande « moins de vent », « plus contrasté » ou « plus rapide », chiffrer l'effet avant et après (amplitude, ratio, durée). Une modification sans effet visible est un bug du correctif.</li>
+  <li class="regle" id="CL-32" data-niveau="doit"><b>CL-32</b><span class="niv doit">Doit</span><strong>Reconnaître une erreur dès qu'on la découvre</strong>, la corriger et l'écrire au journal ou en mémoire pour ne pas la répéter.</li>
+  <li class="regle" id="CL-33" data-niveau="devrait"><b>CL-33</b><span class="niv devrait">Devrait</span><strong>Tenir la liste de ce que l'utilisateur doit faire ou tester</strong> : test en navigateur, réglage à saisir une fois, clé à poser, action en production. La rappeler à la fin d'une livraison, et dans la session suivante si elle reste ouverte.</li>
+  <li class="regle" id="CL-34" data-niveau="devrait"><b>CL-34</b><span class="niv devrait">Devrait</span><strong>Compte rendu final en quelques lignes</strong> : ce qui a été fait, ce qui a été vérifié, ce qui reste à faire. Pas de redite de ce qui a déjà été dit pendant le travail.</li>
+</ul>
+</section>
+
+<section id="memoire">
+<h2>Mémoire entre les sessions</h2>
+<ul class="regles">
+  <li class="regle" id="CL-35" data-niveau="devrait"><b>CL-35</b><span class="niv devrait">Devrait</span><strong>Garder en mémoire ce que le dépôt ne dit pas</strong> : préférences de l'utilisateur, consignes reçues, pièges d'environnement, protocoles validés. Pas ce que le code, git ou <code>documentation.md</code> disent déjà.</li>
+  <li class="regle" id="CL-36" data-niveau="devrait"><b>CL-36</b><span class="niv devrait">Devrait</span><strong>Dater les faits en absolu</strong> (« livré le 2026-11-13 »), jamais en relatif (« hier »).</li>
+</ul>
+</section>
+
+<section id="audit-flash">
+<h2>Audit flash avant de montrer du code</h2>
+<p>Avant de présenter ou de livrer un changement, relire ce qui touche à la sécurité.</p>
+<ul class="controle">
+  <li>Une donnée reçue est-elle utilisée sans validation, ou crue sur parole (prix, identifiant, rôle, URL) ?</li>
+  <li>Une requête filtre-t-elle par l'utilisateur authentifié, et pas par un identifiant reçu ?</li>
+  <li>Une réponse sérialise-t-elle plus que nécessaire : entité brute, champ interne, coût, stock ?</li>
+  <li>Un texte saisi est-il rendu sans échappement (<code>dangerouslySetInnerHTML</code>, SVG, HTML d'e-mail) ?</li>
+  <li>Un secret, une donnée personnelle ou un corps de requête part-il dans les journaux ?</li>
+  <li>Une opération concurrente peut-elle doubler une vente, un stock, un numéro de facture ?</li>
+  <li>Un nouvel endpoint a-t-il son quota, sa garde de rôle, son annotation Swagger et son test ?</li>
+</ul>
+</section>
+
+<nav class="suite" aria-label="Chapitre précédent et suivant">
+  <a href="index.html" rel="prev">← 00 · Mode d'emploi</a>
+  <a href="02-cadrage.html" rel="next">02 · Cadrage →</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

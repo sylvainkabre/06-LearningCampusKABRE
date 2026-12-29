@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norme kdev — 03 · Initialisation du dépôt</title>
+<meta name="description" content="Initialisation d'un dépôt kdev : arborescence, fichiers obligatoires, configuration validée au démarrage, outillage, Docker et environnement local.">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+<nav class="sommaire" aria-label="Chapitres du guide">
+  <p>Norme kdev</p>
+  <ol>
+    <li><a href="index.html">00 · Mode d'emploi</a></li>
+    <li><a href="01-conduite.html">01 · Conduite de Claude</a></li>
+    <li><a href="02-cadrage.html">02 · Cadrage</a></li>
+    <li><a href="03-initialisation.html" aria-current="page">03 · Initialisation du dépôt</a></li>
+    <li><a href="04-backend.html">04 · Backend et données</a></li>
+    <li><a href="05-securite.html">05 · Sécurité</a></li>
+    <li><a href="06-frontend.html">06 · Frontend</a></li>
+    <li><a href="07-style.html">07 · Style et direction artistique</a></li>
+    <li><a href="08-juridique.html">08 · Juridique et RGPD</a></li>
+    <li><a href="09-qualite.html">09 · Qualité et tests</a></li>
+    <li><a href="10-deploiement.html">10 · Déploiement et exploitation</a></li>
+    <li><a href="11-mise-en-ligne.html">11 · Mise en ligne</a></li>
+    <li><a href="12-modeles.html">12 · Modèles de fichiers</a></li>
+    <li><a href="13-retours.html">13 · Retours d'expérience</a></li>
+  </ol>
+</nav>
+<main id="contenu">
+
+<header class="entete">
+  <p class="surtitre">Norme kdev · chapitre 03 · phase 1</p>
+  <h1>Initialisation du dépôt</h1>
+  <p class="chapeau">Le dépôt du premier jour : arborescence, fichiers obligatoires et outillage. Ce qui n'est pas posé ici ne l'est souvent jamais. Dans le projet de référence, l'ESLint et le Prettier oubliés au départ sont restés des dettes jusqu'au bout.</p>
+</header>
+
+<section id="arborescence">
+<h2>Arborescence de référence</h2>
+<pre><code>projet/
+  CLAUDE.md                 consignes pour Claude (modèle au chapitre 12)
+  README.md                 portail : vision, démarrage, Docker, SÉCURITÉ, RGPD
+  documentation.md          journal, décisions (AD), dette, roadmap
+  docker-compose.yml        pile locale (base liée à 127.0.0.1)
+  .gitignore  .gitattributes  .editorconfig
+  Cahier des Charges/       CDC, sections numérotées
+  docs/
+    audits/                 audit-securite-AAAA-MM-JJ.html, audit-rgpd-AAAA-MM-JJ.html
+    rgpd/                   registre-des-traitements.md, procedure-violation-donnees.md
+  exemples/                 inspirations déposées par l'utilisateur (non commitées si demandé)
+  backend/
+    cmd/api/                point d'entrée + annotations Swagger générales
+    cmd/seed/               référentiel idempotent
+    cmd/&lt;outil&gt;/            outils hors ligne (reset-password, nettoyages…)
+    internal/config/        configuration validée au démarrage
+    internal/database/      connexion, migrations embarquées, purge
+    internal/database/migrations/  0001_socle.sql, 0002_….sql
+    internal/models/        entités GORM + hooks de validation
+    internal/handlers/      contrôleurs HTTP + DTO
+    internal/routes/        assemblage du routeur
+    internal/middleware/    en-têtes, authentification, rôles, quotas
+    internal/security/      hachage, JWT, CSRF, codes, TOTP
+    internal/storage/       fichiers hors racine web
+    internal/imaging/       validation et ré-encodage des images
+    internal/mailer/        e-mails (mode journal en dev)
+    internal/conservation/  durées de conservation RGPD (job horaire)
+    internal/&lt;intégration&gt;/ un paquet par système tiers
+    docs/                   swagger.json / swagger.yaml générés
+    Dockerfile  Makefile  .env.example  go.mod
+  frontend/
+    src/components/atoms|molecules|organisms/
+    src/features/&lt;domaine&gt;/  logique et écrans par domaine
+    src/pages/              une page par route (dont pages/legal/)
+    src/lib/                client API, logique pure testée
+    src/styles/theme.css    LA charte (jetons)
+    src/assets/             images optimisées
+    public/                 robots.txt, favicon
+    Caddyfile  Dockerfile  vite.config.ts  tsconfig.json  package.json
+  guide/                    cette norme (optionnel dans un projet)</code></pre>
+</section>
+
+<section id="fichiers">
+<h2>Fichiers obligatoires</h2>
+<ul class="regles">
+  <li class="regle" id="INIT-01" data-niveau="doit"><b>INIT-01</b><span class="niv doit">Doit</span><strong><code>CLAUDE.md</code> à la racine</strong>, d'après le modèle du <a href="12-modeles.html#claude-md">chapitre 12</a> : rôle, priorités, sécurité, architecture, conventions propres au projet.</li>
+  <li class="regle" id="INIT-02" data-niveau="doit"><b>INIT-02</b><span class="niv doit">Doit</span><strong><code>documentation.md</code></strong> avec quatre sections : Journal, Décisions d'architecture, Dette technique assumée, Roadmap. Il est créé <strong>avant</strong> la première modification de code.</li>
+  <li class="regle" id="INIT-03" data-niveau="doit"><b>INIT-03</b><span class="niv doit">Doit</span><strong><code>README.md</code></strong> : présentation, stack, démarrage avec et sans Docker, vérifications, variables d'environnement, déploiement, structure, et une <strong>section Sécurité détaillée</strong> (une sous-section par surface) qui inclut l'état RGPD.</li>
+  <li class="regle" id="INIT-04" data-niveau="doit"><b>INIT-04</b><span class="niv doit">Doit</span><strong>Swagger initialisé au premier endpoint</strong> et régénéré à chaque changement d'API. Les fichiers générés (<code>swagger.json</code>, <code>swagger.yaml</code>) sont commités.</li>
+  <li class="regle" id="INIT-05" data-niveau="doit"><b>INIT-05</b><span class="niv doit">Doit</span><strong><code>.env.example</code></strong> qui liste <strong>toutes</strong> les variables, chacune commentée, sans aucune valeur réelle. <code>.gitignore</code> exclut <code>.env</code>, <code>.env.*</code> (sauf l'exemple), <code>*.pem</code>, <code>*.key</code>, les builds, <code>node_modules</code>, les sauvegardes.</li>
+  <li class="regle" id="INIT-06" data-niveau="doit"><b>INIT-06</b><span class="niv doit">Doit</span><strong>Lint et format configurés dès le jour 1</strong> : <code>eslint.config.js</code> (TypeScript + React Hooks), <code>.prettierrc</code> (style du projet : guillemets simples, largeur 100, fin de ligne fixée), <code>gofmt</code> / <code>go vet</code>.
+    <span class="pq">Sans configuration, un formateur réécrit chaque fichier qu'il touche, et la configuration ajoutée tard reformate tout le dépôt d'un coup. Dans le projet de référence, la commande <code>npm run lint</code> citée dans le README n'a jamais fonctionné (dettes D-12 et D-44).</span></li>
+  <li class="regle" id="INIT-07" data-niveau="devrait"><b>INIT-07</b><span class="niv devrait">Devrait</span><strong><code>.gitattributes</code> et <code>.editorconfig</code></strong> fixent les fins de ligne et l'encodage (UTF-8). Un dépôt partagé entre Windows et Unix sans cette règle produit des diffs fantômes.</li>
+  <li class="regle" id="INIT-08" data-niveau="doit"><b>INIT-08</b><span class="niv doit">Doit</span><strong><code>docs/rgpd/</code></strong> créé dès qu'une donnée personnelle est collectée, avec le registre des traitements (<a href="08-juridique.html#registre">chapitre 08</a>).</li>
+</ul>
+</section>
+
+<section id="configuration">
+<h2>Configuration validée au démarrage</h2>
+<ul class="regles">
+  <li class="regle" id="INIT-09" data-niveau="doit"><b>INIT-09</b><span class="niv doit">Doit</span><strong>La configuration est lue une fois, validée, puis passée explicitement.</strong> Pas de lecture de variable d'environnement dispersée dans le code.</li>
+  <li class="regle" id="INIT-10" data-niveau="doit"><b>INIT-10</b><span class="niv doit">Doit</span><strong>L'application refuse de démarrer sur une configuration dangereuse.</strong> Par exemple :
+    <span class="verif">secrets JWT absents, de moins de 32 octets ou identiques entre eux ; domaine de cookie qui ne couvre pas <code>PUBLIC_URL</code> ; segment du back-office laissé à sa valeur par défaut en production ; dossier de médias relatif en production ; clé de chiffrement de la mauvaise longueur.</span>
+    <span class="pq">Une erreur au démarrage se voit tout de suite. Une erreur à l'exécution se découvre devant le client.</span></li>
+  <li class="regle" id="INIT-11" data-niveau="devrait"><b>INIT-11</b><span class="niv devrait">Devrait</span><strong>Une variable facultative retombe sur une valeur sûre</strong>, et ce repli est écrit dans <code>.env.example</code> (« facultatif ; à défaut, <code>MAIL_REPLY_TO</code> »).</li>
+  <li class="regle" id="INIT-12" data-niveau="devrait"><b>INIT-12</b><span class="niv devrait">Devrait</span><strong>Une intégration sans ses clés est éteinte, pas cassée.</strong> Sans clé Stripe, le paiement en ligne n'apparaît pas. Sans identifiant d'audience, pas de script ni de bandeau.</li>
+</ul>
+<h3>Variables types</h3>
+<div class="tableau">
+<table>
+  <thead><tr><th>Famille</th><th>Variables</th></tr></thead>
+  <tbody>
+    <tr><td>Application</td><td><code>APP_ENV</code>, <code>PORT</code>, <code>PUBLIC_URL</code>, <code>ALLOWED_ORIGINS</code>, <code>ADMIN_SEGMENT</code></td></tr>
+    <tr><td>Base</td><td><code>DATABASE_URL</code></td></tr>
+    <tr><td>Sessions</td><td><code>JWT_ACCESS_SECRET</code>, <code>JWT_REFRESH_SECRET</code>, <code>JWT_ACCESS_TTL</code>, <code>JWT_REFRESH_TTL</code>, <code>COOKIE_DOMAIN</code>, <code>COOKIE_SECURE</code></td></tr>
+    <tr><td>2FA</td><td><code>CLE_DEUX_FACTEURS</code> (32 octets, <code>openssl rand -hex 32</code>)</td></tr>
+    <tr><td>Amorçage</td><td><code>SEED_SUPERADMIN_EMAIL</code> (compte déjà inscrit, aucun mot de passe en configuration)</td></tr>
+    <tr><td>Stockage</td><td><code>MEDIA_DIR</code> (chemin absolu sur volume persistant en production)</td></tr>
+    <tr><td>E-mail</td><td><code>RESEND_API_KEY</code>, <code>MAIL_FROM</code>, <code>MAIL_REPLY_TO</code>, adresses métier</td></tr>
+    <tr><td>Paiement</td><td><code>STRIPE_SECRET_KEY</code>, <code>STRIPE_WEBHOOK_SECRET</code></td></tr>
+    <tr><td>Intégrations</td><td><code>&lt;SYSTEME&gt;_API_URL</code>, <code>&lt;SYSTEME&gt;_API_KEY</code>, <code>&lt;SYSTEME&gt;_WEBHOOK_SECRET</code></td></tr>
+    <tr><td>Front (au build)</td><td><code>VITE_*</code> : uniquement des identifiants <strong>publics</strong> (tout ce qui est <code>VITE_</code> part dans le bundle)</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section id="outillage">
+<h2>Outillage</h2>
+<ul class="regles">
+  <li class="regle" id="INIT-13" data-niveau="doit"><b>INIT-13</b><span class="niv doit">Doit</span><strong>Un <code>Makefile</code> backend</strong> avec au minimum : <code>help</code>, <code>run</code>, <code>build</code>, <code>test</code> (avec <code>-race -count=1</code>), <code>cover</code>, <code>swagger</code>, <code>lint</code> (<code>go vet</code>), <code>audit</code> (<code>govulncheck</code>), <code>tidy</code>, <code>sauvegarde</code>, <code>restauration</code>.</li>
+  <li class="regle" id="INIT-14" data-niveau="doit"><b>INIT-14</b><span class="niv doit">Doit</span><strong>Des scripts npm frontend</strong> : <code>dev</code>, <code>build</code> (<code>tsc -b &amp;&amp; vite build</code>), <code>typecheck</code>, <code>test</code> (<code>vitest run</code>), <code>lint</code>, <code>audit</code> (<code>npm audit --audit-level=high</code>).</li>
+  <li class="regle" id="INIT-15" data-niveau="doit"><b>INIT-15</b><span class="niv doit">Doit</span><strong>Versions épinglées</strong> : version exacte de Go dans <code>go.mod</code> et les Dockerfile, <code>package-lock.json</code> commité, outils lancés par version (<code>swag@v1.16.3</code>).</li>
+  <li class="regle" id="INIT-16" data-niveau="doit"><b>INIT-16</b><span class="niv doit">Doit</span><strong>Un référentiel idempotent</strong> (<code>cmd/seed</code>) installe les données sans lesquelles l'application n'a rien à montrer. On peut le relancer sans dégât.</li>
+</ul>
+</section>
+
+<section id="local">
+<h2>Environnement local</h2>
+<ul class="regles">
+  <li class="regle" id="INIT-17" data-niveau="doit"><b>INIT-17</b><span class="niv doit">Doit</span><strong><code>docker compose up --build</code> lance tout</strong> : base, API, et front si besoin. La base est liée à <code>127.0.0.1</code>, jamais exposée au réseau local. Les secrets de développement sont marqués comme tels (« dev-…-uniquement-pour-le-local »).</li>
+  <li class="regle" id="INIT-18" data-niveau="doit"><b>INIT-18</b><span class="niv doit">Doit</span><strong>Même origine en local et en production.</strong> Le serveur de développement Vite relaie <code>/api</code> et <code>/media</code> vers l'API locale. Le cookie de session reste same-site et il n'y a pas de CORS à ouvrir.</li>
+  <li class="regle" id="INIT-19" data-niveau="devrait"><b>INIT-19</b><span class="niv devrait">Devrait</span><strong>Un port de développement propre au projet</strong> (5180 au lieu de 5173) pour éviter les collisions entre projets qui tournent en même temps.</li>
+  <li class="regle" id="INIT-20" data-niveau="devrait"><b>INIT-20</b><span class="niv devrait">Devrait</span><strong>Démarrage sans Docker documenté</strong> dans le README, base PostgreSQL locale comprise.</li>
+</ul>
+</section>
+
+<section id="sortie">
+<h2>Livrable de sortie</h2>
+<ul class="controle">
+  <li>Le dépôt démarre en local avec une seule commande.</li>
+  <li><code>CLAUDE.md</code>, <code>README.md</code> (section Sécurité amorcée), <code>documentation.md</code> (quatre sections) existent.</li>
+  <li><code>.env.example</code> complet ; <code>.gitignore</code> vérifié avec <code>git status</code>.</li>
+  <li>Lint, format, typecheck et tests passent sur le squelette.</li>
+  <li>Swagger se génère ; <code>/health</code> répond.</li>
+  <li>Première entrée de journal : « Initialisation du dépôt ».</li>
+</ul>
+</section>
+
+<nav class="suite" aria-label="Chapitre précédent et suivant">
+  <a href="02-cadrage.html" rel="prev">← 02 · Cadrage</a>
+  <a href="04-backend.html" rel="next">04 · Backend et données →</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

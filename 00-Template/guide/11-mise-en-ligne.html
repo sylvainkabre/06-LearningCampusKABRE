@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norme kdev — 11 · Mise en ligne</title>
+<meta name="description" content="Liste de contrôle kdev avant l'ouverture au public : juridique, RGPD, sécurité, paiement, e-mails, exploitation, performance, accessibilité, référencement, contenu, recette.">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+<nav class="sommaire" aria-label="Chapitres du guide">
+  <p>Norme kdev</p>
+  <ol>
+    <li><a href="index.html">00 · Mode d'emploi</a></li>
+    <li><a href="01-conduite.html">01 · Conduite de Claude</a></li>
+    <li><a href="02-cadrage.html">02 · Cadrage</a></li>
+    <li><a href="03-initialisation.html">03 · Initialisation du dépôt</a></li>
+    <li><a href="04-backend.html">04 · Backend et données</a></li>
+    <li><a href="05-securite.html">05 · Sécurité</a></li>
+    <li><a href="06-frontend.html">06 · Frontend</a></li>
+    <li><a href="07-style.html">07 · Style et direction artistique</a></li>
+    <li><a href="08-juridique.html">08 · Juridique et RGPD</a></li>
+    <li><a href="09-qualite.html">09 · Qualité et tests</a></li>
+    <li><a href="10-deploiement.html">10 · Déploiement et exploitation</a></li>
+    <li><a href="11-mise-en-ligne.html" aria-current="page">11 · Mise en ligne</a></li>
+    <li><a href="12-modeles.html">12 · Modèles de fichiers</a></li>
+    <li><a href="13-retours.html">13 · Retours d'expérience</a></li>
+  </ol>
+</nav>
+<main id="contenu">
+
+<header class="entete">
+  <p class="surtitre">Norme kdev · chapitre 11 · phase 5</p>
+  <h1>Mise en ligne</h1>
+  <p class="chapeau">La liste à cocher entièrement avant d'ouvrir au public. Chaque case renvoie à la règle qui la détaille. Une case non cochée bloque la bascule, ou fait l'objet d'un accord écrit de l'utilisateur.</p>
+</header>
+
+<div class="claude">
+<p>Recopier cette liste dans <code>documentation.md</code> (section « Mise en ligne »), cocher au fil de l'eau avec la date et la preuve (« vérifié le 2026-10-25 par requête forgée »), et la présenter à l'utilisateur avant la bascule.</p>
+</div>
+
+<section id="juridique">
+<h2>Juridique</h2>
+<ul class="controle">
+  <li>Identité légale complète au back-office : plus aucune mention « à compléter » (<a href="08-juridique.html#JUR-01">JUR-01</a>).</li>
+  <li>Mentions légales, politique de confidentialité, CGV (ou CGU) publiées et liées dans le pied de page.</li>
+  <li>CGV et politique relues par un conseil juridique.</li>
+  <li>Médiateur de la consommation choisi, adhésion faite, coordonnées publiées (<a href="08-juridique.html#JUR-26">JUR-26</a>).</li>
+  <li>Bouton de commande explicite, confirmation par e-mail, rétractation et exceptions expliquées (<a href="08-juridique.html#vente">vente</a>).</li>
+  <li>Factures : mentions vérifiées sur une facture réelle de préproduction, numérotation continue (<a href="08-juridique.html#facturation">facturation</a>).</li>
+  <li>Page de contrôle des avis, si des avis sont publiés.</li>
+  <li>Droits sur les photos, typographies et contenus vérifiés.</li>
+</ul>
+</section>
+
+<section id="rgpd">
+<h2>RGPD</h2>
+<ul class="controle">
+  <li>Registre des traitements à jour, identique à la politique et au code de conservation (<a href="08-juridique.html#JUR-03">JUR-03</a>).</li>
+  <li>Job de conservation actif en production ; une purge observée dans les journaux.</li>
+  <li>Export et suppression de compte testés de bout en bout en préproduction.</li>
+  <li>Contrats de sous-traitance (DPA) archivés ; transferts hors UE documentés ; région UE choisie.</li>
+  <li>Procédure de violation écrite et connue de l'utilisateur.</li>
+  <li>Bandeau de consentement testé : rien ne se charge avant « Accepter », refus aussi simple, retrait qui efface (<a href="08-juridique.html#cookies">cookies</a>).</li>
+  <li>Outil de nettoyage des métadonnées lancé sur les photos antérieures.</li>
+  <li>Audit RGPD daté dans <code>docs/audits/</code>.</li>
+</ul>
+</section>
+
+<section id="securite">
+<h2>Sécurité</h2>
+<ul class="controle">
+  <li>Secrets de production générés pour la production (aucun secret de développement réutilisé), longueurs vérifiées par le démarrage.</li>
+  <li>Segment du back-office personnalisé ; super-administrateur désigné hors ligne ; 2FA activée sur tous les comptes du personnel.</li>
+  <li>En-têtes vérifiés sur une page HTML et sur une réponse d'API de production (CSP, HSTS, <code>nosniff</code>, <code>frame-ancestors</code>).</li>
+  <li>Quotas vérifiés en production : IP forgée remplacée ; 429 obtenu sur la connexion (<a href="05-securite.html#SEC-42">SEC-42</a>).</li>
+  <li>Cookie de session : <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite</code>, chemin restreint, host-only.</li>
+  <li><code>govulncheck</code> et <code>npm audit</code> sans vulnérabilité appelée.</li>
+  <li>Toute clé ayant transité hors du coffre (dépôt, conversation, fichier d'exemple) a été régénérée (<a href="05-securite.html#SEC-170">SEC-170</a>) ; détecteur de secrets sans alerte.</li>
+  <li>Contrôles dynamiques de <a href="05-securite.html#SEC-125">SEC-125</a> rejoués contre la production, résultats datés.</li>
+  <li>Swagger et outils de développement absents ; clé de test du paiement refusée par la configuration (<a href="05-securite.html#SEC-165">SEC-165</a>, <a href="05-securite.html#SEC-168">SEC-168</a>).</li>
+  <li>HSTS <code>preload</code> seulement si tous les sous-domaines servent du HTTPS (<a href="05-securite.html#SEC-164">SEC-164</a>).</li>
+  <li>Audit de sécurité daté dans <code>docs/audits/</code>, constats critiques et élevés corrigés.</li>
+</ul>
+</section>
+
+<section id="paiement">
+<h2>Paiement</h2>
+<ul class="controle">
+  <li>Clés de production posées ; webhook créé chez le prestataire avec son secret.</li>
+  <li>Un paiement réel de faible montant encaissé puis remboursé ; webhook et vérification du retour constatés dans les journaux.</li>
+  <li>Écart de montant simulé en préproduction : rien n'est encaissé d'office (<a href="05-securite.html#SEC-94">SEC-94</a>).</li>
+  <li>Au moins un mode de livraison ouvert, avec ses forfaits.</li>
+</ul>
+</section>
+
+<section id="emails">
+<h2>E-mails</h2>
+<ul class="controle">
+  <li>Domaine d'envoi vérifié chez l'émetteur ; SPF, DKIM et DMARC en place (<a href="04-backend.html#BE-32">BE-32</a>).</li>
+  <li>Chaque e-mail transactionnel reçu une fois dans une vraie boîte (Gmail, Outlook), lisible sur mobile, sans tomber en indésirable.</li>
+  <li>Adresses expéditrices et adresse de réponse justes ; adresse de l'équipe pour les avis internes.</li>
+</ul>
+</section>
+
+<section id="exploitation">
+<h2>Exploitation</h2>
+<ul class="controle">
+  <li>Volume persistant attaché ; <code>/health</code> répond <code>"media": "ok"</code> ; compteur de démarrages qui ne repart pas à 1 (<a href="10-deploiement.html#OPS-36">OPS-36</a>).</li>
+  <li>Migrations appliquées ; aucune colonne sans migration signalée.</li>
+  <li>Référentiel installé (<code>cmd/seed</code>), réglages métier saisis une fois (durées, forfaits, publication des articles).</li>
+  <li>Sauvegarde chiffrée réalisée et <strong>restaurée</strong> avec succès dans une base de test (<a href="10-deploiement.html#OPS-63">OPS-63</a>).</li>
+  <li>Rétention des journaux fixée chez l'hébergeur.</li>
+  <li>Aucun proxy public vers la base ; variables de production relues (<a href="10-deploiement.html#OPS-37">OPS-37</a>, <a href="10-deploiement.html#OPS-38">OPS-38</a>).</li>
+  <li>Domaine, certificat et redirections (avec et sans <code>www</code>) en place.</li>
+</ul>
+</section>
+
+<section id="qualite">
+<h2>Performance, accessibilité, référencement</h2>
+<ul class="controle">
+  <li>Core Web Vitals au vert sur mobile, mesurés sur la préproduction (<a href="06-frontend.html#FE-30">FE-30</a>).</li>
+  <li>Parcours principal réalisé au clavier seul, puis avec un lecteur d'écran.</li>
+  <li>Contrastes vérifiés sur chaque couple texte/fond de la charte.</li>
+  <li>Affichage contrôlé à 320, 390, 768, 1440 et 1920 px, et sur un iPhone (Safari).</li>
+  <li><code>robots.txt</code>, plan du site, titres, descriptions, URL canoniques ; pages privées en <code>noindex</code>.</li>
+  <li>Page 404 propre ; aucune page de démonstration ou de test accessible.</li>
+</ul>
+</section>
+
+<section id="recette">
+<h2>Recette</h2>
+<ul class="controle">
+  <li>Le parcours principal a été déroulé en préproduction par l'utilisateur, de bout en bout, sur mobile et sur ordinateur.</li>
+  <li>La liste « à tester par l'utilisateur » tenue par Claude est vide.</li>
+  <li>La dette ouverte a été relue : rien qui bloque l'ouverture n'y reste.</li>
+  <li>Une entrée de journal « Mise en ligne » est datée, avec la version déployée.</li>
+</ul>
+</section>
+
+<nav class="suite" aria-label="Chapitre précédent et suivant">
+  <a href="10-deploiement.html" rel="prev">← 10 · Déploiement et exploitation</a>
+  <a href="12-modeles.html" rel="next">12 · Modèles de fichiers →</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

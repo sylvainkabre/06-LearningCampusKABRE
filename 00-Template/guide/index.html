@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norme kdev — Mode d'emploi</title>
+<meta name="description" content="Norme kdev : guide de réalisation d'une application web (frontend, backend, bases de données). Mode d'emploi, niveaux d'exigence, parcours par phase.">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+<nav class="sommaire" aria-label="Chapitres du guide">
+  <p>Norme kdev</p>
+  <ol>
+    <li><a href="index.html" aria-current="page">00 · Mode d'emploi</a></li>
+    <li><a href="01-conduite.html">01 · Conduite de Claude</a></li>
+    <li><a href="02-cadrage.html">02 · Cadrage</a></li>
+    <li><a href="03-initialisation.html">03 · Initialisation du dépôt</a></li>
+    <li><a href="04-backend.html">04 · Backend et données</a></li>
+    <li><a href="05-securite.html">05 · Sécurité</a></li>
+    <li><a href="06-frontend.html">06 · Frontend</a></li>
+    <li><a href="07-style.html">07 · Style et direction artistique</a></li>
+    <li><a href="08-juridique.html">08 · Juridique et RGPD</a></li>
+    <li><a href="09-qualite.html">09 · Qualité et tests</a></li>
+    <li><a href="10-deploiement.html">10 · Déploiement et exploitation</a></li>
+    <li><a href="11-mise-en-ligne.html">11 · Mise en ligne</a></li>
+    <li><a href="12-modeles.html">12 · Modèles de fichiers</a></li>
+    <li><a href="13-retours.html">13 · Retours d'expérience</a></li>
+  </ol>
+</nav>
+<main id="contenu">
+
+<header class="entete">
+  <p class="surtitre">Norme kdev · chapitre 00</p>
+  <h1>Guide de réalisation d'une application web</h1>
+  <p class="chapeau">Ce qu'un projet doit faire, et dans quel ordre, pour être « à la norme kdev ». Le périmètre : une application web avec un frontend, un backend et une ou plusieurs bases de données.</p>
+  <p class="meta"><span>Version 1.0</span><span>29 décembre 2026</span><span>Projet de référence : osleyab (e-commerce sur mesure, Go + React + PostgreSQL)</span></p>
+</header>
+
+<section id="lecteur">
+<h2>À qui s'adresse ce guide</h2>
+<p>Ce guide s'adresse d'abord aux <strong>instances de Claude</strong> qui démarrent, reprennent ou auditent un projet kdev. Un développeur humain peut aussi le lire. Il a été écrit à partir d'un projet réel livré en production. Le journal de ce projet compte plus de 110 décisions d'architecture, quatre audits et une dette technique tenue à jour. Chaque règle vient d'un problème rencontré ou d'une exigence vérifiée sur ce projet.</p>
+<p>Le guide est <strong>générique</strong>. Les exemples citent le projet de référence, mais chaque règle vaut pour toute application web qui collecte des données, s'authentifie, et souvent encaisse des paiements.</p>
+</section>
+
+<section id="mode-emploi">
+<h2>Mode d'emploi pour Claude</h2>
+<div class="claude">
+<ol class="etapes">
+  <li><strong>Lire cette page en entier.</strong> Elle est courte et donne la carte.</li>
+  <li><strong>Lire <a href="01-conduite.html">01 · Conduite de Claude</a> avant toute action</strong>, y compris une simple lecture de code. Le chapitre fixe la manière de travailler : git, secrets, production, vérifications, compte rendu.</li>
+  <li><strong>Repérer la phase du projet</strong> (tableau ci-dessous), puis lire <strong>uniquement</strong> les chapitres de cette phase. Ne pas tout charger d'un coup : chaque chapitre tient seul.</li>
+  <li><strong>Appliquer les règles par identifiant.</strong> Dans un commit, une entrée de journal ou une décision d'architecture, citer l'identifiant (<code>SEC-12</code>) d'une règle appliquée de façon notable ou écartée.</li>
+  <li><strong>Une règle DOIT ne s'écarte qu'avec l'accord explicite de l'utilisateur.</strong> Consigner cet accord dans une décision d'architecture (AD), avec la raison.</li>
+  <li><strong>Ordre de priorité.</strong> Ce que l'utilisateur dit dans la conversation passe avant le <code>CLAUDE.md</code> du projet, qui passe avant ce guide, qui passe avant les habitudes par défaut de Claude.</li>
+  <li><strong>Si le guide se trompe ou vieillit</strong> (version d'outil, article de loi, prix), le signaler à l'utilisateur et proposer la correction. Ne pas l'appliquer en silence.</li>
+</ol>
+</div>
+</section>
+
+<section id="niveaux">
+<h2>Niveaux d'exigence</h2>
+<div class="tableau">
+<table>
+  <thead><tr><th>Niveau</th><th>Sens</th><th>S'en écarter</th></tr></thead>
+  <tbody>
+    <tr><td><span class="niv doit">Doit</span></td><td>Obligatoire. Sans cette règle, le projet n'est pas à la norme.</td><td>Seulement avec l'accord explicite de l'utilisateur, consigné en AD.</td></tr>
+    <tr><td><span class="niv devrait">Devrait</span></td><td>Recommandé. C'est le comportement par défaut.</td><td>Possible si le contexte le justifie, en l'écrivant au journal ou en AD.</td></tr>
+    <tr><td><span class="niv peut">Peut</span></td><td>Bonne pratique facultative.</td><td>Libre.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Chaque règle se présente ainsi : un identifiant, un niveau, un énoncé en gras, puis souvent un <em>Pourquoi</em> (la raison) et un <em>Vérifier</em> (comment constater qu'elle est tenue). Le <em>Pourquoi</em> est là pour trancher les cas que l'énoncé n'a pas prévus.</p>
+</section>
+
+<section id="identifiants">
+<h2>Préfixes des identifiants</h2>
+<div class="tableau">
+<table>
+  <thead><tr><th>Préfixe</th><th>Domaine</th><th>Chapitre</th></tr></thead>
+  <tbody>
+    <tr><td><code>CL</code></td><td>Conduite de Claude</td><td><a href="01-conduite.html">01</a></td></tr>
+    <tr><td><code>CAD</code></td><td>Cadrage, cahier des charges, jalons</td><td><a href="02-cadrage.html">02</a></td></tr>
+    <tr><td><code>INIT</code></td><td>Initialisation du dépôt</td><td><a href="03-initialisation.html">03</a></td></tr>
+    <tr><td><code>BE</code>, <code>DB</code></td><td>Backend, base de données</td><td><a href="04-backend.html">04</a></td></tr>
+    <tr><td><code>SEC</code></td><td>Sécurité</td><td><a href="05-securite.html">05</a></td></tr>
+    <tr><td><code>FE</code></td><td>Frontend</td><td><a href="06-frontend.html">06</a></td></tr>
+    <tr><td><code>UI</code></td><td>Style et direction artistique</td><td><a href="07-style.html">07</a></td></tr>
+    <tr><td><code>JUR</code>, <code>RGPD</code></td><td>Juridique, données personnelles</td><td><a href="08-juridique.html">08</a></td></tr>
+    <tr><td><code>QA</code></td><td>Qualité, tests, vérifications</td><td><a href="09-qualite.html">09</a></td></tr>
+    <tr><td><code>OPS</code></td><td>Déploiement, exploitation</td><td><a href="10-deploiement.html">10</a></td></tr>
+    <tr><td><code>NN</code></td><td>Résumé des non-négociables (cette page)</td><td>00</td></tr>
+    <tr><td><code>GUIDE</code></td><td>Évolution du guide</td><td>00</td></tr>
+    <tr><td><code>GO</code></td><td>Mise en ligne</td><td><a href="11-mise-en-ligne.html">11</a></td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section id="phases">
+<h2>Parcours par phase</h2>
+<p>Chaque phase a ses chapitres à lire et un livrable de sortie. On ne passe à la phase suivante que lorsque le livrable existe.</p>
+<div class="tableau">
+<table>
+  <thead><tr><th>Phase</th><th>Quand</th><th>Lire</th><th>Livrable de sortie</th></tr></thead>
+  <tbody>
+    <tr><td><strong>0 · Cadrage</strong></td><td>Avant la première ligne de code</td><td>01, 02, 07 (atelier de DA), 08 (survol)</td><td>Cahier des charges validé ; criticité évaluée ; jalons ; direction artistique choisie ; première liste des traitements de données</td></tr>
+    <tr><td><strong>1 · Initialisation</strong></td><td>Création du dépôt</td><td>03, 12</td><td>Dépôt qui démarre en local ; <code>CLAUDE.md</code>, <code>README.md</code>, <code>documentation.md</code>, <code>.env.example</code>, Swagger, lint et format configurés</td></tr>
+    <tr><td><strong>2 · Fondations</strong></td><td>Premier jalon</td><td>04, 05, 06, 07</td><td>Authentification complète ; migrations versionnées ; en-têtes de sécurité ; thème et composants de base ; client API</td></tr>
+    <tr><td><strong>3 · Fonctionnalités</strong></td><td>Jalons métier</td><td>04, 05, 06, 09 (et 07 pour tout écran)</td><td>Pour chaque fonctionnalité : migration, modèle, handler, DTO, Swagger, tests, écran responsive, entrée de journal</td></tr>
+    <tr><td><strong>4 · Conformité</strong></td><td>Avant la préproduction</td><td>08, 05</td><td>Mentions légales, CGV, politique de confidentialité, registre des traitements, durées de conservation automatiques, bandeau de consentement, procédure de violation</td></tr>
+    <tr><td><strong>5 · Mise en ligne</strong></td><td>Avant d'ouvrir au public</td><td>10, 11</td><td>Liste de contrôle du chapitre 11 entièrement cochée ; restauration de sauvegarde testée</td></tr>
+    <tr><td><strong>6 · Exploitation</strong></td><td>En continu</td><td>01, 10, 13</td><td>Journal à jour ; dette tenue ; audits de sécurité et RGPD périodiques ; dépendances sans vulnérabilité appelée</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="claude">
+<p><strong>Reprise d'un projet existant.</strong> Lire le <code>CLAUDE.md</code> du projet, puis <code>documentation.md</code> : le journal récent, les AD liées au sujet, la dette. Ensuite la section Sécurité du <code>README.md</code>. Ce n'est qu'après qu'on ouvre le code.</p>
+<p><strong>Audit d'un projet existant.</strong> Parcourir les règles DOIT des chapitres 04, 05, 08 et 10. Rendre le résultat au format du chapitre 09 (audit flash) ou en rapport HTML daté dans <code>docs/audits/</code>.</p>
+</div>
+</section>
+
+<section id="non-negociables">
+<h2>Les règles non négociables, en une page</h2>
+<p>Résumé des règles dont l'oubli a coûté le plus cher. Le détail est dans le chapitre lié.</p>
+<ul class="regles">
+  <li class="regle" id="NN-01" data-niveau="doit"><b>NN-01</b><span class="niv doit">Doit</span><strong>Aucun secret affiché, écrit en dur ou commité.</strong> Les secrets vivent dans <code>.env</code> (ignoré par git) ou dans les variables de l'hébergeur. <a href="01-conduite.html#CL-10">→ CL-10</a></li>
+  <li class="regle" id="NN-02" data-niveau="doit"><b>NN-02</b><span class="niv doit">Doit</span><strong>Claude n'écrit jamais en production.</strong> Il fournit le SQL avec son aperçu et le compte attendu ; l'utilisateur l'exécute. <a href="01-conduite.html#CL-14">→ CL-14</a></li>
+  <li class="regle" id="NN-03" data-niveau="doit"><b>NN-03</b><span class="niv doit">Doit</span><strong>Pas de commit ni de push sans demande.</strong> <a href="01-conduite.html#CL-05">→ CL-05</a></li>
+  <li class="regle" id="NN-04" data-niveau="doit"><b>NN-04</b><span class="niv doit">Doit</span><strong>Ne jamais annoncer un effet qu'on n'a pas vérifié.</strong> Dire ce qui a été vérifié, comment, et ce qui reste à confirmer. <a href="01-conduite.html#CL-20">→ CL-20</a></li>
+  <li class="regle" id="NN-05" data-niveau="doit"><b>NN-05</b><span class="niv doit">Doit</span><strong>Le serveur décide de tout ce qui compte.</strong> Prix, droits, stock, unicité, validité : le front affiche, il ne décide pas. <a href="05-securite.html#SEC-01">→ SEC-01</a></li>
+  <li class="regle" id="NN-06" data-niveau="doit"><b>NN-06</b><span class="niv doit">Doit</span><strong>Le schéma évolue par migrations SQL versionnées</strong>, embarquées, empreintées, jamais modifiées après publication. <a href="04-backend.html#DB-03">→ DB-03</a></li>
+  <li class="regle" id="NN-07" data-niveau="doit"><b>NN-07</b><span class="niv doit">Doit</span><strong>Les invariants métier sont tenus par la base</strong> (contraintes <code>CHECK</code>, index uniques), pas seulement par le code. <a href="04-backend.html#DB-07">→ DB-07</a></li>
+  <li class="regle" id="NN-08" data-niveau="doit"><b>NN-08</b><span class="niv doit">Doit</span><strong>Filtrer chaque ressource par l'utilisateur authentifié</strong> ; la ressource d'un autre répond 404. <a href="05-securite.html#SEC-30">→ SEC-30</a></li>
+  <li class="regle" id="NN-09" data-niveau="doit"><b>NN-09</b><span class="niv doit">Doit</span><strong>Mots de passe en Argon2id, sessions courtes et révocables, CSRF sur les routes à cookie, 2FA obligatoire pour le personnel.</strong> <a href="05-securite.html#authentification">→ 05</a></li>
+  <li class="regle" id="NN-22" data-niveau="doit"><b>NN-22</b><span class="niv doit">Doit</span><strong>Toute donnée affichée est du texte</strong> : ni <code>dangerouslySetInnerHTML</code> ni <code>innerHTML</code> sur un contenu reçu, URL à schéma contrôlé, <code>html/template</code> côté serveur, CSP en seconde ligne (XSS). <a href="05-securite.html#xss">→ 05</a></li>
+  <li class="regle" id="NN-10" data-niveau="doit"><b>NN-10</b><span class="niv doit">Doit</span><strong>Tout fichier reçu est décodé puis ré-encodé</strong>, reconnu à sa signature, débarrassé de ses métadonnées, stocké hors racine web. <a href="05-securite.html#fichiers">→ 05</a></li>
+  <li class="regle" id="NN-11" data-niveau="doit"><b>NN-11</b><span class="niv doit">Doit</span><strong>En-têtes de sécurité stricts</strong> (CSP sans <code>unsafe-eval</code>, HSTS, <code>nosniff</code>, <code>frame-ancestors 'none'</code>) sur l'API et sur les pages. <a href="05-securite.html#en-tetes">→ 05</a></li>
+  <li class="regle" id="NN-12" data-niveau="doit"><b>NN-12</b><span class="niv doit">Doit</span><strong>Quotas par route, sur une adresse IP fiable.</strong> Derrière un proxy, savoir quel en-tête est fiable. <a href="05-securite.html#quotas">→ 05</a></li>
+  <li class="regle" id="NN-13" data-niveau="doit"><b>NN-13</b><span class="niv doit">Doit</span><strong>Le paiement est délégué à un prestataire certifié PCI-DSS</strong> ; le montant vient de la base ; le retour de paiement est vérifié côté serveur. <a href="05-securite.html#paiement">→ 05</a></li>
+  <li class="regle" id="NN-14" data-niveau="doit"><b>NN-14</b><span class="niv doit">Doit</span><strong>Registre des traitements, durées de conservation appliquées par un job, droits exerçables en libre-service</strong> (export, suppression). <a href="08-juridique.html#rgpd">→ 08</a></li>
+  <li class="regle" id="NN-15" data-niveau="doit"><b>NN-15</b><span class="niv doit">Doit</span><strong>Aucun traceur avant consentement</strong> ; refuser aussi simple qu'accepter. <a href="08-juridique.html#cookies">→ 08</a></li>
+  <li class="regle" id="NN-16" data-niveau="doit"><b>NN-16</b><span class="niv doit">Doit</span><strong>Mentions légales, CGV (si vente), politique de confidentialité</strong> publiées avant l'ouverture. <a href="08-juridique.html">→ 08</a></li>
+  <li class="regle" id="NN-17" data-niveau="doit"><b>NN-17</b><span class="niv doit">Doit</span><strong>Responsive de 320 px au téléviseur, WCAG 2.1 AA</strong> : zones de 44 px, focus visible, contrastes mesurés, mouvement réduit respecté. <a href="06-frontend.html#accessibilite">→ 06</a></li>
+  <li class="regle" id="NN-18" data-niveau="doit"><b>NN-18</b><span class="niv doit">Doit</span><strong>La charte graphique n'existe qu'à un seul endroit</strong> (jetons du thème) ; une couleur en dur dans un composant est un bug. <a href="07-style.html#UI-01">→ UI-01</a></li>
+  <li class="regle" id="NN-19" data-niveau="doit"><b>NN-19</b><span class="niv doit">Doit</span><strong>Avant tout commit : typecheck, tests, build, vet</strong>, et dépendances sans vulnérabilité appelée. <a href="09-qualite.html#avant-commit">→ 09</a></li>
+  <li class="regle" id="NN-20" data-niveau="doit"><b>NN-20</b><span class="niv doit">Doit</span><strong>Image d'exécution minimale et non root</strong>, stockage persistant vérifié au démarrage, sauvegardes chiffrées et restauration testée. <a href="10-deploiement.html">→ 10</a></li>
+  <li class="regle" id="NN-21" data-niveau="doit"><b>NN-21</b><span class="niv doit">Doit</span><strong>Chaque modification laisse une trace</strong> : entrée de journal datée, AD si une décision est prise, Swagger régénéré, README à jour si la sécurité change. <a href="01-conduite.html#CL-03">→ CL-03</a></li>
+</ul>
+</section>
+
+<section id="stack">
+<h2>Stack de référence</h2>
+<p>C'est la stack par défaut d'un projet kdev. Une autre stack est admise si le cahier des charges l'impose. Les règles restent les mêmes ; seuls les outils changent, et l'équivalence est consignée en AD.</p>
+<div class="tableau">
+<table>
+  <thead><tr><th>Couche</th><th>Référence</th><th>Pourquoi ce choix</th></tr></thead>
+  <tbody>
+    <tr><td>Backend</td><td>Go (version mineure récente, épinglée), Gin, GORM</td><td>Binaire statique, typage fort, bibliothèque standard riche en cryptographie, image d'exécution sans shell</td></tr>
+    <tr><td>Base</td><td>PostgreSQL 16+ (<code>pgcrypto</code>)</td><td>Contraintes riches, index partiels, verrous consultatifs, <code>FOR UPDATE</code>, JSONB</td></tr>
+    <tr><td>Frontend</td><td>React 18+, TypeScript strict, Vite, Tailwind CSS v4, Framer Motion, React Router</td><td>Atomic design, thème en jetons, animations soignées</td></tr>
+    <tr><td>Tests</td><td><code>go test -race</code>, Vitest</td><td>Rapides, sans infrastructure lourde</td></tr>
+    <tr><td>Serveur de pages</td><td>Caddy (build statique + proxy de <code>/api</code>)</td><td>Un seul domaine : cookie same-site, pas de CORS</td></tr>
+    <tr><td>E-mails</td><td>Resend (ou équivalent API), mode « journal » en développement</td><td>Pas de SMTP à maintenir</td></tr>
+    <tr><td>Paiement</td><td>Stripe Checkout (redirection)</td><td>Aucune donnée de carte chez nous (PCI-DSS SAQ A)</td></tr>
+    <tr><td>Doc API</td><td>Swagger / OpenAPI généré depuis les annotations (<code>swag</code>)</td><td>La doc ne peut pas diverger du code</td></tr>
+    <tr><td>Hébergement</td><td>Railway (dev, préprod, prod), région UE</td><td>Réseau privé, volumes, variables par service</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section id="glossaire">
+<h2>Glossaire</h2>
+<dl>
+  <dt><strong>AD</strong> (décision d'architecture)</dt><dd>Entrée numérotée de <code>documentation.md</code>. Son titre énonce la décision sous forme de phrase (« AD-45 — Une pièce n'a pas de prix tant qu'elle n'a pas été chiffrée »). Le corps donne le contexte, la décision et ses conséquences. Une AD peut en remplacer une autre (« revient sur AD-21 »).</dd>
+  <dt><strong>Journal</strong></dt><dd>Section datée de <code>documentation.md</code>, la plus récente en haut. Une entrée par livraison : ce qui a été demandé, ce qui a été fait, ce qui a été vérifié, ce qui reste à faire.</dd>
+  <dt><strong>Dette</strong></dt><dd>Tableau <code>D-xx</code> des compromis assumés : sujet, détail, échéance. Une dette soldée est barrée et datée, jamais effacée.</dd>
+  <dt><strong>CDC</strong></dt><dd>Cahier des charges. Il fait foi : les règles du projet y renvoient par section (« CDC §15 »).</dd>
+  <dt><strong>DTO</strong></dt><dd>Structure de réponse explicite. On n'envoie jamais une entité de la base telle quelle.</dd>
+  <dt><strong>IDOR</strong></dt><dd>Accès à la ressource d'un autre en changeant un identifiant dans l'URL ou dans le corps de la requête.</dd>
+  <dt><strong>Données dérivées</strong></dt><dd>Données calculées à partir d'autres (empreintes, index, caches, totaux). Elles doivent pouvoir être recalculées.</dd>
+  <dt><strong>Personnel</strong></dt><dd>Comptes du back-office (rôles <code>admin</code>, <code>superadmin</code>), par opposition aux clients.</dd>
+</dl>
+</section>
+
+<section id="maintenance">
+<h2>Faire évoluer le guide</h2>
+<ul class="regles">
+  <li class="regle" id="GUIDE-01" data-niveau="doit"><b>GUIDE-01</b><span class="niv doit">Doit</span><strong>Une leçon tirée d'un projet devient une règle.</strong> Quand un incident, une dette ou une correction révèle un manque, ajouter la règle au chapitre concerné. Le chapitre 13 garde l'histoire : symptôme, cause, règle.</li>
+  <li class="regle" id="GUIDE-02" data-niveau="doit"><b>GUIDE-02</b><span class="niv doit">Doit</span><strong>Ne jamais renuméroter une règle publiée.</strong> Une règle abandonnée garde son identifiant et est marquée « retirée », avec la raison.</li>
+  <li class="regle" id="GUIDE-03" data-niveau="devrait"><b>GUIDE-03</b><span class="niv devrait">Devrait</span><strong>Dater les éléments qui vieillissent</strong> : versions d'outils, articles de loi, recommandations de la CNIL, seuils réglementaires.</li>
+</ul>
+<h3>Historique</h3>
+<ul>
+  <li><strong>1.0 — 2026-12-29</strong> : première version, tirée du projet osleyab (journal, 112 AD, dette D-01 à D-51, audits sécurité et RGPD de 2026).</li>
+</ul>
+</section>
+
+<nav class="suite" aria-label="Chapitre précédent et suivant">
+  <span></span>
+  <a href="01-conduite.html" rel="next">01 · Conduite de Claude →</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

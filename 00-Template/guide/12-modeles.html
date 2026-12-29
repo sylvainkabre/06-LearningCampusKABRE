@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norme kdev — 12 · Modèles de fichiers</title>
+<meta name="description" content="Modèles kdev prêts à copier : CLAUDE.md, documentation.md (journal, AD, dette, roadmap), README, .env.example, theme.css, registre des traitements, procédure de violation, message de commit.">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+<nav class="sommaire" aria-label="Chapitres du guide">
+  <p>Norme kdev</p>
+  <ol>
+    <li><a href="index.html">00 · Mode d'emploi</a></li>
+    <li><a href="01-conduite.html">01 · Conduite de Claude</a></li>
+    <li><a href="02-cadrage.html">02 · Cadrage</a></li>
+    <li><a href="03-initialisation.html">03 · Initialisation du dépôt</a></li>
+    <li><a href="04-backend.html">04 · Backend et données</a></li>
+    <li><a href="05-securite.html">05 · Sécurité</a></li>
+    <li><a href="06-frontend.html">06 · Frontend</a></li>
+    <li><a href="07-style.html">07 · Style et direction artistique</a></li>
+    <li><a href="08-juridique.html">08 · Juridique et RGPD</a></li>
+    <li><a href="09-qualite.html">09 · Qualité et tests</a></li>
+    <li><a href="10-deploiement.html">10 · Déploiement et exploitation</a></li>
+    <li><a href="11-mise-en-ligne.html">11 · Mise en ligne</a></li>
+    <li><a href="12-modeles.html" aria-current="page">12 · Modèles de fichiers</a></li>
+    <li><a href="13-retours.html">13 · Retours d'expérience</a></li>
+  </ol>
+</nav>
+<main id="contenu">
+
+<header class="entete">
+  <p class="surtitre">Norme kdev · chapitre 12 · phase 1</p>
+  <h1>Modèles de fichiers</h1>
+  <p class="chapeau">Squelettes à copier au démarrage d'un projet. Les passages entre crochets (<code>[NOM DU PROJET]</code>) sont à remplacer. Rien ici ne contient de valeur réelle.</p>
+</header>
+
+<section id="claude-md">
+<h2><code>CLAUDE.md</code></h2>
+<pre><code># ROLE &amp; MISSION
+Tu es un Expert Fullstack Developer &amp; Security Engineer. Objectif : une application
+robuste, esthétique et impénétrable. Chaque ligne est typée, sécurisée, maintenable.
+
+Ce projet suit la **norme kdev** : lire `guide/index.html` (ou la copie de référence)
+puis `guide/01-conduite.html` avant toute action. En cas de conflit, ce fichier
+prime sur le guide, et l'utilisateur prime sur ce fichier.
+
+---
+
+## 1. RESSOURCES ET MODÈLES
+- Criticité haute (architecture, sécurité, logique métier délicate) : Opus.
+- Criticité moyenne (composants UI, tests, endpoints standards) : Sonnet.
+- Criticité basse (documentation, commentaires, style) : Haiku.
+- Réponses en diff ciblé ; ignorer dist/, node_modules/.
+- Tâches massives non urgentes : proposer l'API Batch.
+
+## 2. AVANT TOUTE MODIFICATION
+Créer ou mettre à jour :
+1. `documentation.md` — journal daté, décisions (AD-xx), dette (D-xx), roadmap.
+2. `README.md` — vision, Docker, SECTION SÉCURITÉ détaillée, état RGPD.
+3. Swagger — régénéré à chaque changement d'API.
+
+## 3. SÉCURITÉ : PRIORITÉ ABSOLUE
+- Zéro confiance ; validation à chaque couche (binding, hooks GORM, contraintes SQL).
+- OWASP : injection, XSS, CSRF, IDOR, SSRF, énumération.
+- Secrets dans `.env` uniquement ; jamais affichés ni commités.
+
+## 4. UX/UI
+- Direction artistique « [NOM DE LA DA] » : jetons dans `frontend/src/styles/theme.css`.
+- Responsive de 320 px au téléviseur ; WCAG 2.1 AA ; mouvement réduit respecté.
+
+## 5. ARCHITECTURE
+- Backend : Go, Gin, GORM, PostgreSQL, migrations SQL versionnées, MVC strict.
+- Frontend : React, TypeScript strict, Vite, Tailwind v4, Framer Motion, atomic design.
+
+## 6. CONVENTIONS DU PROJET
+- Langue : français. Textes visibles au masculin générique.
+- Git : commits sur main, uniquement sur demande ; push uniquement sur demande.
+- Production : Claude fournit le SQL (aperçu, compte attendu, contrôle), l'utilisateur l'exécute.
+- [Particularités : dossiers à ne pas toucher, services à ne pas relancer, etc.]</code></pre>
+</section>
+
+<section id="documentation-md">
+<h2><code>documentation.md</code></h2>
+<pre><code># Registre des évolutions — [NOM DU PROJET]
+
+Journal de bord, décisions d'architecture et roadmap.
+Document de référence : `Cahier des Charges/CDC_V1.pdf`.
+
+---
+
+## Cadrage
+
+- Criticité : [basse | moyenne | haute] — critères : [liste].
+- Invariants : [liste].
+- Sources de vérité : [donnée → système].
+
+## Journal
+
+### AAAA-MM-JJ — [Ce que voit l'utilisateur, en une phrase]
+
+- Demande : [la demande, reformulée].
+- [Ce qui a été fait, et pourquoi ainsi.] Fichiers clés : `chemin/fichier.ts`.
+- Vérifié : [tests lancés et résultats ; navigateur et largeurs].
+- Reste à confirmer : [par qui, comment].
+
+## Décisions d'architecture
+
+### AD-01 — [La décision, énoncée comme une phrase]
+
+[Contexte : le problème, ce qui l'a révélé.]
+
+[Décision : ce qui est retenu, et les options écartées avec leur raison.]
+
+Conséquences :
+
+- [Schéma, API, écrans touchés.]
+- [Ce qu'il faudra faire une fois (réglage, clé).]
+
+---
+
+## Dette technique assumée
+
+| # | Sujet | Détail | Échéance |
+| --- | --- | --- | --- |
+| D-01 | [Sujet] | [Pourquoi c'est acceptable aujourd'hui, ce qui le rendra bloquant, la sortie.] | [Jalon] |
+
+## Roadmap
+
+### Jalon 1 — Fondations
+
+- ✅ [Livré]
+- [À faire]</code></pre>
+<div class="note">
+<p>Le journal se lit de haut en bas, le plus récent d'abord. Une entrée tient en quelques puces. Le détail technique long va dans une AD ou dans une section thématique (« Ce qu'il a fallu comprendre »), pas dans le journal.</p>
+</div>
+</section>
+
+<section id="readme">
+<h2><code>README.md</code></h2>
+<pre><code># [NOM DU PROJET] — [domaine]
+
+[Deux phrases : ce que fait l'application, pour qui.]
+
+- **Cahier des charges** : `Cahier des Charges/CDC_V1.pdf`
+- **Journal, décisions et roadmap** : documentation.md
+- **Direction artistique** : « [NOM] » — [couleurs principales]
+
+## Stack
+| Couche | Technologie |
+| --- | --- |
+
+## Démarrage
+### Avec Docker
+### Sans Docker
+### Vérifications
+### Variables d'environnement
+### Déploiement
+
+## Structure
+
+## Sécurité
+### Authentification et sessions
+### Schéma et migrations
+### Limitation et temporisation
+### Rôles et back-office
+### Autorisations
+### Entrées et injections
+### Téléversement de fichiers
+### En-têtes et navigateur
+### Confidentialité et journalisation
+### Paiement
+### Exécution
+### RGPD
+**En place** — [liste]
+**Reste à faire avant la mise en ligne** — [liste]
+### Chaîne d'approvisionnement
+
+## État d'avancement</code></pre>
+</section>
+
+<section id="env">
+<h2><code>backend/.env.example</code></h2>
+<pre><code># ── Application ────────────────────────────────────────────────
+APP_ENV=development            # development | staging | production
+PORT=8080
+PUBLIC_URL=http://localhost:5180
+ALLOWED_ORIGINS=http://localhost:5180
+ADMIN_SEGMENT=                 # obligatoire en production, jamais « admin »
+
+# ── Base ───────────────────────────────────────────────────────
+DATABASE_URL=postgres://utilisateur:motdepasse@127.0.0.1:5432/base?sslmode=disable
+
+# ── Sessions (32 octets minimum chacun, différents : openssl rand -hex 32) ──
+JWT_ACCESS_SECRET=
+JWT_REFRESH_SECRET=
+JWT_ACCESS_TTL=15m
+JWT_REFRESH_TTL=720h
+COOKIE_DOMAIN=                 # vide = host-only (recommandé)
+COOKIE_SECURE=true
+
+# ── Double authentification (32 octets : openssl rand -hex 32) ──
+CLE_DEUX_FACTEURS=
+
+# ── Amorçage : compte DÉJÀ inscrit promu super-administrateur ──
+SEED_SUPERADMIN_EMAIL=
+
+# ── Stockage : chemin absolu sur un volume persistant en production ──
+MEDIA_DIR=./data/media
+
+# ── E-mail (facultatif en dev : sans clé, les e-mails sont journalisés) ──
+RESEND_API_KEY=
+MAIL_FROM=
+MAIL_REPLY_TO=
+
+# ── Paiement (facultatif : sans clé, le paiement en ligne est éteint) ──
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=</code></pre>
+</section>
+
+<section id="theme">
+<h2><code>frontend/src/styles/theme.css</code></h2>
+<pre><code>/*
+ * Direction artistique « [NOM] » — thème Tailwind.
+ * La charte est transcrite ICI ET NULLE PART AILLEURS. Une couleur en dur dans
+ * un composant est un bug de cohérence.
+ * Registre visé : [trois mots].
+ */
+@import 'tailwindcss';
+@source './../../src/**/*.{ts,tsx,html}';
+
+@theme {
+  /* Palette */
+  --color-[nom]: #000000;
+  /* Nuances dérivées */
+  /* Rôles — chaque couple texte/fond avec son contraste mesuré */
+  --color-fond: var(--color-[nom]);
+  --color-texte: var(--color-[nom]);      /* ≈ X:1 sur fond, WCAG AA */
+  --color-texte-doux: var(--color-[nom]);
+  --color-bordure: --alpha(var(--color-[nom]) / 14%);
+  --color-accent: var(--color-[nom]);
+  /* Typographies (locales) */
+  --font-titre: '[Titre]', system-ui, sans-serif;
+  --font-courante: '[Courante]', system-ui, sans-serif;
+  --font-mono: '[Mono]', ui-monospace, monospace;
+  /* Échelle fluide */
+  --text-sm: clamp(0.82rem, 0.78rem + 0.2vw, 0.95rem);
+  --text-base: clamp(0.95rem, 0.9rem + 0.25vw, 1.1rem);
+  --text-xl: clamp(1.6rem, 1.2rem + 1.8vw, 2.6rem);
+  --text-2xl: clamp(2.2rem, 1.4rem + 3.6vw, 4.5rem);
+  /* Formes, profondeur, mouvement */
+  --radius-image: 0.5rem;
+  --radius-pill: 999px;
+  --shadow-pose: 0 1px 2px --alpha(var(--color-texte) / 6%);
+  --ease-maison: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --cible-tactile: 44px;
+  --largeur-max: 1280px;
+  --transition: 240ms var(--ease-maison);
+  --hauteur-entete: 4.5rem;
+}
+@media (min-width: 1920px) {
+  :root { --text-base: 1.25rem; --cible-tactile: 56px; --largeur-max: 1600px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --transition: 1ms; }
+}
+
+@layer base {
+  body { background: var(--color-fond); color: var(--color-texte);
+         font-family: var(--font-courante); font-size: var(--text-base); line-height: 1.6; }
+  h1, h2, h3 { font-family: var(--font-titre); line-height: 1.05; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+}</code></pre>
+</section>
+
+<section id="registre">
+<h2><code>docs/rgpd/registre-des-traitements.md</code></h2>
+<pre><code># Registre des activités de traitement — [NOM DU PROJET]
+
+Registre tenu au titre de l'article 30 du RGPD.
+
+- **Responsable du traitement** : l'entreprise identifiée dans le back-office (onglet Identité).
+- **Contact pour les données** : [champ de l'onglet Identité].
+- **DPO** : [désigné / non désigné, et pourquoi].
+- **Dernière mise à jour** : AAAA-MM-JJ.
+
+Les durées ci-dessous sont appliquées automatiquement (`backend/internal/conservation`)
+et citées à l'identique dans la politique de confidentialité. Les trois se modifient ensemble.
+
+## 1. [Nom du traitement]
+
+| | |
+|---|---|
+| Finalité | |
+| Base légale | (art. 6.1.x) |
+| Personnes | |
+| Données | |
+| Destinataires | |
+| Durée | |
+| Sécurité | |
+
+## Sous-traitants
+
+| Prestataire | Rôle | Données | Région | DPA | Transfert hors UE |
+|---|---|---|---|---|---|
+
+## Sauvegardes
+## Violations de données
+## Droits des personnes</code></pre>
+</section>
+
+<section id="violation">
+<h2><code>docs/rgpd/procedure-violation-donnees.md</code></h2>
+<pre><code># Procédure en cas de violation de données — [NOM DU PROJET]
+
+## 1. Dans l'heure : contenir
+- Couper l'accès compromis, tourner les secrets, révoquer les sessions.
+- Conserver les preuves (journaux) sans les altérer.
+
+## 2. Sous 24 heures : évaluer
+- Quelles données, combien de personnes, quelle gravité, quel risque ?
+
+## 3. Sous 72 heures : notifier la CNIL (art. 33)
+- Sauf si la violation n'engendre pas de risque. Notification en ligne sur le site de la CNIL.
+- Une notification incomplète vaut mieux qu'une notification tardive ; on complète ensuite.
+
+## 4. Sans délai : informer les personnes (art. 34)
+- Si le risque est élevé : message clair, conséquences, mesures prises, conseils.
+
+## 5. Après : corriger et documenter
+- Cause, correctif, AD, entrée de journal, audit si nécessaire.
+
+## Registre des violations
+| Date | Nature | Données | Personnes | Risque | Notifiée CNIL | Personnes informées | Mesures |
+|---|---|---|---|---|---|---|---|</code></pre>
+</section>
+
+<section id="commit">
+<h2>Message de commit</h2>
+<pre><code>[Domaine] : [ce que voit l'utilisateur], [autre changement visible] (AD-xx)
+
+- [Détail technique utile à la relecture.]
+- [Migration jouée au déploiement : 00xx_nom.sql.]
+
+Co-Authored-By: [ligne d'attribution donnée par l'environnement]</code></pre>
+</section>
+
+<section id="audit">
+<h2>Rapport d'audit (<code>docs/audits/audit-[securite|rgpd]-AAAA-MM-JJ.html</code>)</h2>
+<pre><code>1. Synthèse       — compteurs par sévérité (critique, élevé, moyen, faible, info), verdict
+2. Périmètre      — version auditée (commit), environnements, ce qui est hors champ
+3. Constats       — pour chacun : identifiant, sévérité, preuve, scénario, correctif, état
+4. Points conformes
+5. Plan d'action  — ordonné, avec échéances
+6. Méthode et limites</code></pre>
+</section>
+
+<nav class="suite" aria-label="Chapitre précédent et suivant">
+  <a href="11-mise-en-ligne.html" rel="prev">← 11 · Mise en ligne</a>
+  <a href="13-retours.html" rel="next">13 · Retours d'expérience →</a>
+</nav>
+</main>
+</div>
+</body>
+</html>
